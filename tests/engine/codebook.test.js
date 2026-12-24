@@ -1,0 +1,224 @@
+// The promises of the book, each tried on a copy of the small project in test/sample.
+import assert from 'node:assert/strict'
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import http from 'node:http'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { after, test } from 'node:test'
+import { gaps, packagesOf, readBook, saveLock } from '../../engine/book.js'
+import { looksSecret } from '../../engine/project.js'
+import { difference, renderBook } from '../../engine/render.js'
+import { startServer } from '../../engine/serve.js'
+
+const copies = []
+after(() => copies.forEach((folder) => rmSync(folder, { recursive: true })))
+
+function sample() {
+  const root = mkdtempSync(path.join(tmpdir(), 'codebook-'))
+  copies.push(root)
+  cpSync(new URL('../sample', import.meta.url), root, { recursive: true })
+  const book = path.join(root, '.codebook')
+  return {
+    root,
+    read: () => readBook(book),
+    write: (name, text) => writeFileSync(path.join(root, name), text),
+    change: (name, from, to) => {
+      const text = readFileSync(path.join(root, name), 'utf8')
+      assert.ok(text.includes(from), `${name} has no "${from}"`)
+      writeFileSync(path.join(root, name), text.replace(from, () => to))
+    },
+  }
+}
+const found = (book, level) => book.problems.filter((problem) => problem.level === level).map(({ where, text }) => `${where}: ${text}`)
+const usesOf = (book, id) => Object.fromEntries([...book.project.symbols.find((symbol) => symbol.id === id).uses].map(([target, isCertain]) => [target.id, isCertain]))
+
+test('a book that is right has no problems', async () => {
+  assert.deepEqual((await sample().read()).problems, [])
+})
+
+test('moving code, comments and layout change nothing', async () => {
+  const project = sample()
+  saveLock(await project.read())
+  project.change('store/store.go', '// Save writes once.\nfunc (s *Store) Save(body []byte) error {\n\treturn os.WriteFile(s.Path, body, limit(0o600))', 'var other = 1\n\n// Something else.\nfunc (s *Store) Save( body []byte ) error {\n\n\t// why\n\treturn os.WriteFile(\n\t\ts.Path, body, limit(0o600),\n\t)')
+  const book = await project.read()
+  assert.deepEqual(book.problems, [])
+  assert.equal(book.chapters[0].scenes[0].shown.from, 11)
+})
+
+test('changed code marks only the chapters that show it, until someone confirms', async () => {
+  const project = sample()
+  saveLock(await project.read())
+  project.change('store/store.go', '0o600', '0o644')
+  const changed = await project.read()
+  assert.deepEqual(found(changed, 'changed'), ['saving: store/store.go#Store.Save changed since this was written'])
+  assert.match((await renderBook(changed)).get('saving.html'), /The code changed since this was written.*class="removed">- .*0o600.*class="added">\+ .*0o644/s)
+  assert.doesNotMatch((await renderBook(changed)).get('checking.html'), /class="notice"/)
+
+  saveLock(changed)
+  assert.equal(found(await project.read(), 'changed').length, 1, 'building must not confirm')
+  saveLock(changed, ['saving'])
+  assert.deepEqual((await project.read()).problems, [])
+})
+
+test('a change inside a text is a change, also when it is only a space', async () => {
+  const project = sample()
+  saveLock(await project.read())
+  project.change('web/Actions/Keep.php', 'self::twice($value)', "self::twice(' ')")
+  saveLock(await project.read(), ['checking'])
+  project.change('web/Actions/Keep.php', "' '", "'  '")
+  assert.equal(found(await project.read(), 'changed').length, 1)
+})
+
+test('a name that is gone is an error that names the chapter', async () => {
+  const project = sample()
+  project.change('store/store.go', ') Save(', ') Keep(')
+  assert.match(found(await project.read(), 'error').at(-1), /^saving: shows "store\/store\.go#Store\.Save".*This file has .*Store\.Keep/)
+})
+
+test('marked text that is gone is reported', async () => {
+  const project = sample()
+  project.change('.codebook/chapters/saving.md', 'focus: os.WriteFile', 'focus: os.Create')
+  assert.match(found(await project.read(), 'changed')[0], /points at "os\.Create"/)
+})
+
+test('certain uses and guesses are kept apart', async () => {
+  const book = await sample().read()
+  assert.equal(usesOf(book, 'app.run')['Store.Save'], true)
+  assert.deepEqual(usesOf(book, 'Store.Save'), { Store: true, limit: true })
+  assert.equal('Store' in usesOf(book, 'main'), false, 'a variable that hides a package is not the package')
+  assert.deepEqual(usesOf(book, 'Keep.handle'), { 'Check.isValid': true, 'Keep.twice': true })
+
+  const project = sample()
+  project.change('cmd/app/main.go', '\ta.disk.Save(nil)\n', '')
+  assert.equal(usesOf(await project.read(), 'app.run')['Store.Save'], false, 'a call through an interface is a guess')
+})
+
+test('a circle of chapters and an idea nobody teaches are errors', async () => {
+  const project = sample()
+  project.change('.codebook/chapters/saving.md', 'teaches:', 'needs: [checking]\nteaches:')
+  assert.match(found(await project.read(), 'error')[0], /needs itself: saving, then checking, then saving/)
+  project.change('.codebook/chapters/saving.md', '[checking]', '[magic]')
+  assert.match(found(await project.read(), 'error')[0], /needs "magic", which no chapter teaches/)
+})
+
+test('a question needs one right answer, a reason, and code that exists', async () => {
+  const project = sample()
+  const pages = await renderBook(await project.read())
+  assert.equal(pages.get('quiz.html').match(/data-right/g).length, 1)
+  assert.ok(pages.get('saving.html').includes('&lt;b&gt;knows'))
+  assert.doesNotMatch(pages.get('data.js'), /Which method saves/, 'search must not give answers away')
+
+  project.change('.codebook/chapters/saving.md', 'wrong: store/store.go#limit', 'right: store/store.go#limits')
+  const errors = found(await project.read(), 'error')
+  assert.match(errors[0], /needs one right answer/)
+  assert.match(errors[1], /has the answer "store\/store\.go#limits": it is not in that file/)
+})
+
+test('markup in a chapter is shown and never runs', async () => {
+  const page = (await renderBook(await sample().read())).get('saving.html')
+  assert.ok(page.includes('&lt;img src=x'))
+  assert.doesNotMatch(page, /<img src=x|<script>alert/)
+})
+
+test('secrets, settings files and ignored files stay out', async () => {
+  const project = sample()
+  const key = `-----BEGIN PRIVATE KEY-----\\n${'MIIEvQIBADANBgkqhkiG9w0B'.repeat(4)}`
+  project.write('.env', 'A=1')
+  project.change('store/store.go', '0o600', `0o600 /* ${key} */`)
+  const book = await project.read()
+  assert.equal(book.project.files.has('.env'), false)
+  assert.match(found(book, 'error')[0], /store\/store\.go looks like it holds a secret/)
+  assert.equal(looksSecret('$password = "correct4horse5battery"'), true)
+  assert.equal(looksSecret("'token' => 'validation.required'"), false)
+})
+
+test('a link that leads back to the project is not followed', async () => {
+  const project = sample()
+  symlinkSync(project.root, path.join(project.root, 'web/loop'))
+  const book = await project.read()
+  assert.deepEqual(book.problems, [])
+  assert.equal([...book.project.files.keys()].some((name) => name.includes('loop')), false)
+})
+
+test('a source outside the project is refused', async () => {
+  const project = sample()
+  project.change('.codebook/book.json', '["."]', '["../.."]')
+  assert.match(found(await project.read(), 'error')[0], /outside the project/)
+})
+
+test('a note waits until it is a chapter', async () => {
+  const project = sample()
+  const { mkdirSync } = await import('node:fs')
+  mkdirSync(path.join(project.root, '.codebook/notes'))
+  project.write('.codebook/notes/retry.md', '---\ntitle: Retry\ncode: [store/store.go#Store.Gone]\n---\n')
+  const book = await project.read()
+  assert.deepEqual(found(book, 'note'), ['notes/retry.md: waits to become a chapter'])
+  assert.match(found(book, 'warning')[0], /names "store\/store\.go#Store\.Gone"/)
+})
+
+test('the map, the gaps and the difference', async () => {
+  const book = await sample().read()
+  const uses = Object.fromEntries(packagesOf(book.project).nodes.map((node) => [node.folder, [...node.uses]]))
+  assert.deepEqual(uses, { 'cmd/app': ['store'], store: [], 'web/Actions': [] })
+  assert.equal(gaps(book).some(({ symbol }) => symbol.id === 'Store.Save'), false)
+  assert.deepEqual(difference(['a', 'b', 'c'], ['a', 'x', 'c']), [[' ', 'a'], ['-', 'b'], ['+', 'x'], [' ', 'c']])
+})
+
+test('the server builds again after a change and only answers this computer', async (t) => {
+  const project = sample()
+  const output = path.join(project.root, '.codebook/../out')
+  t.mock.method(console, 'log', () => {})
+  const server = await startServer({ port: 0, folders: () => [path.join(project.root, '.codebook')], output: path.resolve(output) })
+  t.after(() => server.close())
+  const { port } = server.address()
+  const slug = (await project.read()).slug
+  const ask = (url, { method = 'GET', headers = {} } = {}) =>
+    new Promise((resolve, reject) => {
+      http.request({ host: '127.0.0.1', port, path: url, method, headers, agent: false }, async (response) => resolve({ status: response.statusCode, body: (await response.toArray()).join('') })).on('error', reject).end()
+    })
+
+  assert.match((await ask(`/${slug}/saving.html`)).body, /How it is saved/)
+  project.change('.codebook/chapters/saving.md', 'How it is saved', 'How it is kept')
+  assert.match((await ask(`/${slug}/saving.html`)).body, /How it is kept/)
+  project.change('store/store.go', ') Save(', ') Keep(')
+  assert.match((await ask(`/${slug}/saving.html`)).body, /not true any more/)
+
+  assert.equal((await ask('/', { headers: { host: 'evil.example' } })).status, 403)
+  assert.equal((await ask(`/open?book=${slug}&file=store/store.go&line=1`, { method: 'POST', headers: { 'sec-fetch-site': 'cross-site' } })).status, 403)
+  assert.equal((await ask('/..%2f..%2f..%2f..%2fetc%2fpasswd')).status, 404)
+  assert.ok(existsSync(path.resolve(output, slug, 'saving.html')))
+})
+
+function shop() {
+  const root = mkdtempSync(path.join(tmpdir(), 'codebook-shop-'))
+  copies.push(root)
+  cpSync(new URL('../shop', import.meta.url), root, { recursive: true })
+  return { root, read: () => readBook(path.join(root, '.codebook')), edit: (name, change) => writeFileSync(path.join(root, name), change(readFileSync(path.join(root, name), 'utf8'))) }
+}
+
+test('the program finds what runs in a Laravel project', async () => {
+  const { inventory, problems } = await shop().read()
+  assert.deepEqual(problems, [])
+  const short = (kind) => inventory[kind].map(({ name, fact, about }) => [name, fact, about])
+  assert.deepEqual(short('commands'), [['shop:close-day', '{--date= : the day to close}', 'Close the till and announce the totals'], ['shop:open', '{till}', 'Open one till']])
+  assert.deepEqual(short('schedule'), [['CloseDay', "dailyAt('23:30'), withoutOverlapping()", 'Close the till and announce the totals']])
+  assert.deepEqual(short('jobs'), [['SendOrderToKitchen', 'tries 3', '']])
+  assert.deepEqual(short('observers'), [['OrderObserver', 'updated', '']])
+  assert.deepEqual(short('listeners'), [['MailDailyTotals', 'after DayClosed', 'Mails the totals of the day to the manager.']])
+  assert.deepEqual(inventory.packages.map(({ name, fact }) => [name, fact]), [['laravel/framework', 'v13.17.0'], ['laravel/horizon', 'v5.40.0']])
+})
+
+test('a list notices what is new, what is gone, and what documentation forgets', async () => {
+  const project = shop()
+  project.edit('app/Jobs/SendOrderToKitchen.php', (text) => text.replace('class SendOrderToKitchen', 'class TellKitchen'))
+  const errors = found(await project.read(), 'error')
+  assert.ok(errors.includes('what-runs: says something about "SendOrderToKitchen", which is not one of the jobs any more'), errors.join('\n'))
+  assert.match(found(await project.read(), 'warning').join('\n'), /lists jobs without a word about TellKitchen/)
+
+  project.edit('.codebook/chapters/what-runs.md', (text) => text.replace(/```list\nof: jobs[\s\S]*?```/, ''))
+  assert.match(found(await project.read(), 'warning').join('\n'), /jobs: no chapter mentions TellKitchen/)
+  project.edit('.codebook/book.json', (text) => text.replace('"documentation"', '"learn"'))
+  assert.doesNotMatch(found(await project.read(), 'warning').join('\n'), /no chapter mentions/)
+  project.edit('.codebook/book.json', (text) => text.replace('"learn"', '"quick"'))
+  assert.match(found(await project.read(), 'error')[0], /the mode is "quick"/)
+})

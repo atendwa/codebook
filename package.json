@@ -1,0 +1,26 @@
+{
+  "name": "codebook",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Turns a codebase into a book",
+  "type": "module",
+  "bin": {
+    "codebook": "build/codebook.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "node bundle.mjs",
+    "test": "node bundle.mjs && node --disable-warning=ExperimentalWarning --test tests/engine/*.test.js"
+  },
+  "devDependencies": {
+    "@fontsource-variable/jetbrains-mono": "^5.3.1",
+    "@fontsource-variable/jost": "^5.3.1",
+    "@vscode/tree-sitter-wasm": "^0.3.1",
+    "esbuild": "^0.28.2",
+    "markdown-it": "^15.2.1",
+    "shiki": "^4.8.2",
+    "yaml": "^2.9.1"
+  }
+}

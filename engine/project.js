@@ -1,0 +1,213 @@
+// Reads the source of a project: which files, which symbols are in them, and what uses what. Nothing here runs or changes the project.
+import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import fs from 'node:fs'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { languages } from './languages.js'
+
+// This file and the bundle of it are both one folder below the top, so this path is right for each. bundle.mjs puts the parser there.
+const grammars = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'build/parser')
+const { Parser, Language, Query } = createRequire(import.meta.url)(path.join(grammars, 'tree-sitter.cjs'))
+const largestFile = 512 * 1024
+const neverRead = /(^|\/)(\.env[^/]*|\.git|node_modules|vendor|storage|[^/]*\.(pem|key|p12|pfx|jks)|id_(rsa|ed25519|ecdsa)[^/]*)(\/|$)/
+const secrets = [
+  // With enough after it to be a real key: tests often hold a short, invented one.
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[\s\\]|n)*(?:Proc-Type|[A-Za-z0-9+/=\s\\]{64})/,
+  /\b(AKIA[0-9A-Z]{16}|gh[pousr]_\w{30,}|github_pat_\w{40,}|xox[abprs]-[\w-]{20,}|sk-[\w-]{24,}|AIza[\w-]{35})/,
+  /(password|passwd|secret|api_?key|token)["']?\s*(=>|:=|=|:)\s*["'](?=[^"'\s]*\d)(?=[^"'\s]*[a-z])[^"'\s$\\{}]{16,}["']/i,
+]
+
+export const looksSecret = (text) => secrets.some((pattern) => pattern.test(text))
+export const digest = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16)
+
+let parser
+async function grammar(language) {
+  if (!parser) {
+    await Parser.init()
+    parser = new Parser()
+  }
+  return (language.loaded ??= await Language.load(path.join(grammars, `tree-sitter-${language.grammar}.wasm`)))
+}
+
+export async function readProject(root, sources = ['.'], exclude = []) {
+  const project = { root, files: new Map(), symbols: [], byKey: new Map(), methods: new Map() }
+  project.goFolder = goFolders(project)
+
+  for (const name of listFiles(root, sources, exclude)) {
+    const text = readText(path.join(root, name))
+    if (text === null) continue
+    const language = languages[path.extname(name)]
+    const file = { name, text, folder: path.posix.dirname(name), language: name.endsWith('.blade.php') ? undefined : language, symbols: [], uses: [] }
+    file.isTest = file.language?.isTest(name) ?? false
+    file.isSecret = looksSecret(text)
+    project.files.set(name, file)
+  }
+
+  const parsed = [...project.files.values()].filter((file) => file.language)
+  for (const file of parsed) {
+    const loaded = await grammar(file.language)
+    parser.setLanguage(loaded)
+    file.tree = parser.parse(file.text)
+    file.language.prepare?.(file)
+    file.imports = file.language.imports?.(file, project)
+    for (const found of file.language.symbols(file)) {
+      const symbol = { parents: [], ...found, file, uses: new Map() }
+      describe(symbol)
+      file.symbols.push(symbol)
+      if (project.byKey.has(symbol.key)) continue
+      project.byKey.set(symbol.key, symbol)
+      if (symbol.method) project.methods.set(symbol.method, [...(project.methods.get(symbol.method) ?? []), symbol])
+    }
+  }
+  project.symbols = parsed.flatMap((file) => file.symbols)
+  for (const file of parsed) link(file, project)
+
+  return project
+}
+
+export const lineOf = (text, index) => text.slice(0, index).split('\n').length
+
+function describe(symbol) {
+  const { node, file } = symbol
+  const comments = []
+  let before = node.previousNamedSibling
+  while (before?.type === 'comment' && file.text.slice(before.endIndex, (comments[0] ?? node).startIndex).split('\n').length === 2 && isAlone(before, file)) {
+    comments.unshift(before)
+    before = before.previousNamedSibling
+  }
+  const body = node.childForFieldName('body')
+  symbol.name = symbol.nameNode ?? node.childForFieldName('name') ?? node.namedChildren.find((child) => child.childForFieldName('name')?.text === symbol.id)?.childForFieldName('name')
+  symbol.start = lineOf(file.text, (comments[0] ?? node).startIndex)
+  symbol.line = lineOf(file.text, symbol.name?.startIndex ?? node.startIndex)
+  symbol.end = lineOf(file.text, node.endIndex)
+  symbol.signature = (body ? file.text.slice(node.startIndex, body.startIndex) : node.text.split('\n')[0]).replace(/\s+/g, ' ').trim()
+  symbol.doc = comments
+    .map((comment) => comment.text.replace(/^\/\*\*?|\*\/$|^\/\//g, ''))
+    .join('\n')
+    .split('\n')
+    .map((line) => line.replace(/^\s*\*?\s?/, '').trim())
+    .filter((line) => line && !line.startsWith('@'))
+    .join(' ')
+}
+
+const isAlone = (comment, file) => /(^|\n)[ \t]*$/.test(file.text.slice(0, comment.startIndex))
+
+function link(file, project) {
+  const owners = file.symbols.filter((symbol) => project.byKey.get(symbol.key) === symbol).sort((a, b) => a.node.endIndex - a.node.startIndex - (b.node.endIndex - b.node.startIndex))
+  const seen = new Set()
+  const add = (node, target, isCertain) => {
+    if (seen.has(node.startIndex)) return
+    seen.add(node.startIndex)
+    file.uses.push({ start: node.startIndex, end: node.endIndex, target, isCertain })
+    const owner = owners.find((symbol) => symbol.node.startIndex <= node.startIndex && node.endIndex <= symbol.node.endIndex)
+    if (owner && owner !== target) owner.uses.set(target, owner.uses.get(target) || isCertain)
+  }
+
+  for (const symbol of file.symbols) if (symbol.name && project.byKey.get(symbol.key) === symbol) add(symbol.name, symbol, true)
+  for (const use of file.language.uses(file, project)) {
+    const certain = use.key && project.byKey.get(use.key)
+    if (certain) add(use.node, certain, true)
+    if (!use.method) continue
+    const possible = (project.methods.get(use.method) ?? []).filter(
+      (symbol) => symbol.file.language === file.language && (!symbol.isPrivate || symbol.file.folder === file.folder) && (file.isTest || !symbol.file.isTest),
+    )
+    // With more than three candidates, naming them says nothing.
+    if (possible.length <= 3) possible.forEach((symbol) => add(use.node, symbol, false))
+  }
+  file.uses.sort((a, b) => a.start - b.start)
+}
+
+// Taken from the parsed code, so that comments and layout change nothing.
+export function fingerprint(file, symbol) {
+  if (!file.tree) return digest(file.text.split('\n').map((line) => line.trimEnd()).filter(Boolean).join('\n'))
+  const parts = []
+  const collect = (node) => {
+    if (node.type === 'comment') return
+    if (node.childCount === 0) {
+      if (node.isNamed || node.text.trim()) parts.push(node.text)
+      return
+    }
+    node.children.forEach(collect)
+  }
+  collect(symbol?.node ?? file.tree.rootNode)
+  // A trailing comma is layout too: formatters add one when they break a line.
+  return digest(parts.filter((part, index) => part !== ',' || !/^[)\]}]$/.test(parts[index + 1] ?? '')).join('\0'))
+}
+
+export async function findPlaces(project, pattern) {
+  const places = []
+  const reasons = []
+  for (const language of Object.values(languages)) {
+    let query
+    try {
+      query = new Query(await grammar(language), pattern.startsWith('(') ? pattern : `(${pattern}) @it`)
+    } catch (error) {
+      reasons.push(error.message)
+      continue
+    }
+    for (const file of project.files.values()) {
+      if (file.language !== language || file.isTest || file.isSecret) continue
+      const lines = new Set(query.captures(file.tree.rootNode).map(({ node }) => node.startPosition.row + 1))
+      for (const line of lines) places.push({ file, line, text: file.text.split('\n')[line - 1].trim() })
+    }
+  }
+  if (reasons.length === Object.keys(languages).length) throw new Error(reasons[0])
+  return places
+}
+
+function listFiles(root, sources, exclude) {
+  const names = new Set()
+  for (const source of sources) {
+    const folder = path.resolve(root, source)
+    if (path.relative(root, folder).startsWith('..')) throw new Error(`source "${source}" is outside the project`)
+    if (!fs.existsSync(folder)) throw new Error(`source "${source}" does not exist in ${root}`)
+    for (const name of filesIn(folder)) names.add(path.relative(root, path.join(folder, name)).split(path.sep).join('/'))
+  }
+  return [...names].filter((name) => !neverRead.test(name) && !exclude.some((pattern) => path.matchesGlob(name, pattern))).sort()
+}
+
+function filesIn(folder) {
+  try {
+    // Settings of the project must not make git start a program: core.fsmonitor can.
+    const listed = execFileSync('git', ['-c', 'core.fsmonitor=false', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: folder, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 })
+    return listed.toString().split('\0').filter(Boolean)
+  } catch {
+    return filesBelow(folder)
+  }
+}
+
+// Links are not followed: a package that is linked into vendor can lead back to where it started.
+function filesBelow(folder, within = '') {
+  return fs.readdirSync(path.join(folder, within), { withFileTypes: true }).flatMap((each) => {
+    const name = path.join(within, each.name)
+    if (neverRead.test(name)) return []
+    return each.isDirectory() ? filesBelow(folder, name) : each.isFile() ? [name] : []
+  })
+}
+
+function readText(target) {
+  const details = fs.lstatSync(target, { throwIfNoEntry: false })
+  if (!details?.isFile() || details.size > largestFile) return null
+  const contents = fs.readFileSync(target)
+  return contents.includes(0) ? null : contents.toString().replaceAll('\r\n', '\n')
+}
+
+// Import path -> folder in the project, by the nearest go.mod.
+function goFolders(project) {
+  const modules = new Map()
+  const moduleOf = (folder) => {
+    if (!modules.has(folder)) {
+      const target = path.join(project.root, folder, 'go.mod')
+      const name = fs.existsSync(target) ? fs.readFileSync(target, 'utf8').match(/^module\s+(\S+)/m)?.[1] : undefined
+      modules.set(folder, name ? { name, folder } : folder === '.' ? null : moduleOf(path.posix.dirname(folder)))
+    }
+    return modules.get(folder)
+  }
+  return (file, target) => {
+    const found = moduleOf(file.folder)
+    if (!found || (target !== found.name && !target.startsWith(`${found.name}/`))) return null
+    return path.posix.join(found.folder, target.slice(found.name.length + 1))
+  }
+}

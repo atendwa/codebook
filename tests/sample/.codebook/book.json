@@ -1,0 +1,8 @@
+{
+  "title": "Sample",
+  "summary": "A small project for the tests.",
+  "source": ["."],
+  "exclude": [".codebook/**"],
+  "reader_knows": ["laravel"],
+  "parts": [{ "title": "All", "chapters": ["saving", "checking"] }]
+}

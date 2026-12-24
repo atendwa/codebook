@@ -1,0 +1,12 @@
+/tests export-ignore
+/books export-ignore
+/engine export-ignore
+/bundle.mjs export-ignore
+/package.json export-ignore
+/package-lock.json export-ignore
+/pint.json export-ignore
+/phpstan.neon.dist export-ignore
+/phpunit.xml.dist export-ignore
+/.gitattributes export-ignore
+/.gitignore export-ignore
+/build/** linguist-generated

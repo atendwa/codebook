@@ -1,0 +1,11 @@
+{
+  "title": "Shop",
+  "summary": "What you need to know to take over the shop.",
+  "mode": "documentation",
+  "source": ["app", "routes"],
+  "reader_knows": [],
+  "parts": [
+    { "title": "Start here", "chapters": ["what-it-is", "paying-an-order"] },
+    { "title": "Look things up", "chapters": ["what-runs"] }
+  ]
+}

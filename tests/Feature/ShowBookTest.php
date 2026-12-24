@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+use Atendwa\Codebook\Engine;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Route;
+
+it('shows the book, its styles and nothing else', function (): void {
+    $this->get('/dev/codebook')->assertRedirect('/dev/codebook/index.html');
+    $this->get('/dev/codebook/index.html')->assertOk()->assertSee('What the shop is')->assertSee('data-editor="phpstorm://open?file=' . $this->shop . '/{file}', false);
+    $this->get('/dev/codebook/assets/style.css')->assertOk()->assertHeader('Content-Type', 'text/css; charset=utf-8');
+    $this->get('/dev/codebook/code/app/Models/Order.php.html')->assertOk()->assertSee('isPaid');
+    $this->get('/dev/codebook/stamp.json')->assertNotFound();
+    $this->get('/dev/codebook/..%2f..%2f..%2f..%2f..%2fcomposer.json')->assertNotFound();
+    $this->get('/dev/codebook/nothing.html')->assertNotFound();
+});
+
+it('builds again only when a file changed', function (): void {
+    $engine = app(Engine::class);
+    $book = (string) $engine->book();
+    $this->get('/dev/codebook/index.html');
+    expect($engine->isStale($book))->toBeFalse();
+
+    File::put($this->shop . '/app/Jobs/NewJob.php', "<?php\nnamespace App\\Jobs;\nclass NewJob { public function handle(): void {} }\n");
+    touch($this->shop . '/app/Jobs', time() + 5);
+    expect($engine->isStale($book))->toBeTrue();
+    $this->get('/dev/codebook/facts.html')->assertSee('NewJob');
+});
+
+it('says what is not true any more, and recovers', function (): void {
+    $observer = $this->shop . '/app/Observers/OrderObserver.php';
+    $before = File::get($observer);
+    File::put($observer, str_replace('updated', 'wasUpdated', $before));
+    $this->get('/dev/codebook/index.html')->assertOk()->assertSee('not true any more')->assertSee('OrderObserver.updated');
+
+    File::put($observer, $before);
+    $this->get('/dev/codebook/index.html')->assertSee('What the shop is')->assertDontSee('not true any more');
+});
+
+it('says what to do when there is no Node', function (): void {
+    config(['codebook.node' => '/no/such/node']);
+    $this->get('/dev/codebook/index.html')->assertOk()->assertSee('php artisan codebook build')->assertSee('CODEBOOK_NODE');
+
+    config(['codebook.node' => null]);
+    $this->get('/dev/codebook/index.html')->assertSee('What the shop is');
+    config(['codebook.node' => '/no/such/node']);
+    File::append($this->shop . '/routes/console.php', "\n// more\n");
+    $this->get('/dev/codebook/index.html')->assertSee('What the shop is')->assertSee('older than the code');
+});
+
+it('finds the book in the chosen folder, or else in the usual ones', function (): void {
+    $engine = app(Engine::class);
+    expect($engine->book())->toBe($this->shop . '/.codebook');
+
+    File::ensureDirectoryExists($this->shop . '/docs');
+    File::moveDirectory($this->shop . '/.codebook', $this->shop . '/docs/codebook');
+    expect($engine->book())->toBe($this->shop . '/docs/codebook');
+    $this->get('/dev/codebook/paying-an-order.html')->assertOk()->assertSee('OrderObserver.php');
+
+    config(['codebook.path' => 'elsewhere']);
+    expect($engine->book())->toBeNull();
+    $this->get('/dev/codebook/index.html')->assertSee('No book yet');
+});
+
+it('does not exist outside the local environment', function (): void {
+    app()->detectEnvironment(fn (): string => 'production');
+    $this->get('/dev/codebook/index.html')->assertNotFound();
+});
+
+it('has no route when it is switched off', function (): void {
+    expect(Route::has('codebook'))->toBeTrue();
+    config(['codebook.enabled' => false]);
+    $this->get('/dev/codebook/index.html')->assertNotFound();
+});
+
+it('checks, builds and lists from the terminal', function (): void {
+    $this->artisan('codebook')->assertSuccessful()->expectsOutputToContain('everything in it is still true');
+    $this->artisan('codebook facts')->assertSuccessful()->expectsOutputToContain('shop:close-day');
+    $this->artisan('codebook build')->assertSuccessful()->expectsOutputToContain('/dev/codebook');
+    $this->artisan('codebook nonsense')->assertFailed();
+
+    File::replaceInFile('focus: SendOrderToKitchen::dispatch', 'focus: gone', $this->shop . '/.codebook/chapters/paying-an-order.md');
+    $this->artisan('codebook check')->assertFailed()->expectsOutputToContain('points at "gone"');
+});

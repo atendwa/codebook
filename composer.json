@@ -1,0 +1,33 @@
+{
+    "name": "atendwa/codebook",
+    "description": "Documentation for a Laravel project, written in Markdown, checked against the code and read at a local route.",
+    "keywords": ["laravel", "documentation", "onboarding"],
+    "license": "MIT",
+    "authors": [{ "name": "Anthony Tendwa", "homepage": "https://github.com/atendwa" }],
+    "require": {
+        "php": "^8.3",
+        "illuminate/console": "^12.0|^13.0",
+        "illuminate/process": "^12.0|^13.0",
+        "illuminate/routing": "^12.0|^13.0",
+        "illuminate/support": "^12.0|^13.0"
+    },
+    "require-dev": {
+        "larastan/larastan": "^3.15",
+        "laravel/pint": "^1.32.3",
+        "orchestra/testbench": "^10.0|^11.3",
+        "pestphp/pest": "^4.0|^5.3",
+        "pestphp/pest-plugin-laravel": "^4.0|^5.0"
+    },
+    "autoload": { "psr-4": { "Atendwa\\Codebook\\": "src/" } },
+    "autoload-dev": { "psr-4": { "Atendwa\\Codebook\\Tests\\": "tests/" } },
+    "extra": { "laravel": { "providers": ["Atendwa\\Codebook\\CodebookServiceProvider"] } },
+    "scripts": {
+        "test": "pest",
+        "analyse": "phpstan analyse --memory-limit=1G",
+        "format": "pint",
+        "quality": ["pint --test", "@analyse", "@test"]
+    },
+    "config": { "sort-packages": true, "allow-plugins": { "pestphp/pest-plugin": true } },
+    "minimum-stability": "stable",
+    "prefer-stable": true
+}
