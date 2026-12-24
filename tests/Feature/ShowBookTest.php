@@ -38,6 +38,22 @@ it('says what is not true any more, and recovers', function (): void {
     $this->get('/dev/codebook/index.html')->assertSee('What the shop is')->assertDontSee('not true any more');
 });
 
+it('shows a book about several programs, and notices when a missing one appears', function (): void {
+    $other = basename($this->shop) . '-other';
+    $folder = dirname($this->shop) . '/' . $other;
+    $settings = $this->shop . '/.codebook/book.json';
+    File::put($settings, json_encode([...File::json($settings), 'root' => '../..', 'source' => [$other]]));
+    File::put($this->shop . '/.codebook/chapters/paying-an-order.md', "---\ntitle: Paying\nsummary: One.\n---\n\nText.\n");
+    $this->get('/dev/codebook/index.html')->assertOk()->assertSee('does not exist');
+
+    File::ensureDirectoryExists($folder);
+    File::put($folder . '/Till.php', "<?php\nclass Till {}\n");
+    $page = $this->get('/dev/codebook/index.html');
+    File::deleteDirectory($folder);
+
+    $page->assertDontSee('does not exist')->assertSee('data-editor="phpstorm://open?file=' . dirname($this->shop) . '/{file}', false);
+});
+
 it('says what to do when there is no Node', function (): void {
     config(['codebook.node' => '/no/such/node']);
     $this->get('/dev/codebook/index.html')->assertOk()->assertSee('php artisan codebook build')->assertSee('CODEBOOK_NODE');

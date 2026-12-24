@@ -99,13 +99,35 @@ class ShowBook
         $editor = config('codebook.editor');
 
         if (is_string($editor) && $editor !== '') {
-            $project = config('codebook.project_path');
-            $root = is_string($project) && $project !== '' ? $project : base_path();
-            $address = str_replace('{file}', Str::rtrim($root, '/') . '/{file}', self::EDITORS[$editor] ?? $editor);
+            $address = str_replace('{file}', $this->root() . '/{file}', self::EDITORS[$editor] ?? $editor);
             $body = str_replace('<html ', '<html data-served data-editor="' . e($address) . '" ', $body);
         }
 
         return $warning === null ? $body : (string) preg_replace_callback('/<main[^>]*>/', static fn (array $main): string => "{$main[0]}<p class=\"stale\" role=\"status\">{$warning}</p>", $body, 1);
+    }
+
+    /**
+     * The folder that the names of files in the book start from, on the computer of the reader. A book about several programs
+     * says in book.json that it starts higher than this app.
+     */
+    private function root(): string
+    {
+        $project = config('codebook.project_path');
+        $project = Str::rtrim(is_string($project) && $project !== '' ? $project : base_path(), '/');
+        $book = (string) $this->engine->book();
+        $root = File::json("{$book}/book.json")['root'] ?? null;
+
+        if (! is_string($root) || ! str_starts_with($book, base_path() . '/')) {
+            return $project;
+        }
+
+        $path = str_starts_with($root, '/') ? $root : $project . Str::after($book, base_path()) . '/' . $root;
+
+        do {
+            $path = (string) preg_replace('#/(?!\.\.?/)[^/]+/\.\.(?=/|$)|/\.(?=/|$)#', '', Str::rtrim($path, '/'), 1, $count);
+        } while ($count > 0);
+
+        return $path;
     }
 
     private function message(string $title, string $text): Response

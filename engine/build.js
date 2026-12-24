@@ -5,9 +5,11 @@ import { brokenHtml, renderBook, sharedFiles, shelfHtml, writeSite } from './ren
 
 // Where each file of a book was read from, seen from the book, with its time and size. New files show as a change of their folder.
 // The app that shows a book compares these with the files, and builds only when one differs.
-export function stampOf(folder, { root, project, manifests } = {}) {
+export function stampOf(folder, { root, source, project, manifests } = {}) {
   const watched = new Set()
   for (const name of fs.readdirSync(folder, { recursive: true })) if (name !== 'lock.json') watched.add(path.join(folder, name))
+  // Also a folder that is missing now: a container may not see it, while the computer that shares these pages does.
+  if (root) for (const name of [source ?? []].flat()) watched.add(path.join(root, name))
   for (const file of project?.files.values() ?? []) {
     watched.add(path.join(root, file.name))
     for (let at = file.folder; at !== '.'; at = path.posix.dirname(at)) watched.add(path.join(root, at))
