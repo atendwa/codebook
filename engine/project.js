@@ -11,7 +11,7 @@ import { languages } from './languages.js'
 const grammars = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'build/parser')
 const { Parser, Language, Query } = createRequire(import.meta.url)(path.join(grammars, 'tree-sitter.cjs'))
 const largestFile = 512 * 1024
-const neverRead = /(^|\/)(\.env[^/]*|\.git|node_modules|vendor|storage|[^/]*\.(pem|key|p12|pfx|jks)|id_(rsa|ed25519|ecdsa)[^/]*)(\/|$)/
+const neverRead = /(^|\/)(\.env[^/]*|\.git|\.codebook|node_modules|vendor|storage|[^/]*\.(pem|key|p12|pfx|jks)|id_(rsa|ed25519|ecdsa)[^/]*)(\/|$)/
 const secrets = [
   // With enough after it to be a real key: tests often hold a short, invented one.
   /-----BEGIN [A-Z ]*PRIVATE KEY-----(?:[\s\\]|n)*(?:Proc-Type|[A-Za-z0-9+/=\s\\]{64})/,
@@ -174,17 +174,41 @@ function filesIn(folder) {
     const listed = execFileSync('git', ['-c', 'core.fsmonitor=false', 'ls-files', '-z', '--cached', '--others', '--exclude-standard'], { cwd: folder, stdio: ['ignore', 'pipe', 'ignore'], maxBuffer: 64 << 20 })
     return listed.toString().split('\0').filter(Boolean)
   } catch {
-    return filesBelow(folder)
+    return filesBelow(folder, '', ignoredAbove(folder))
   }
 }
 
+// For a container without git: what .gitignore names is left out here as well.
 // Links are not followed: a package that is linked into vendor can lead back to where it started.
-function filesBelow(folder, within = '') {
+function filesBelow(folder, within, above) {
+  const rules = [...above, ...ignoreRules(path.join(folder, within))]
   return fs.readdirSync(path.join(folder, within), { withFileTypes: true }).flatMap((each) => {
     const name = path.join(within, each.name)
-    if (neverRead.test(name)) return []
-    return each.isDirectory() ? filesBelow(folder, name) : each.isFile() ? [name] : []
+    if (neverRead.test(name) || isIgnored(path.join(folder, name), each.isDirectory(), rules)) return []
+    return each.isDirectory() ? filesBelow(folder, name, rules) : each.isFile() ? [name] : []
   })
+}
+
+// The rules of the folders above, up to the top of the repository.
+function ignoredAbove(folder) {
+  const above = path.dirname(folder)
+  return above === folder || fs.existsSync(path.join(folder, '.git')) ? [] : [...ignoredAbove(above), ...ignoreRules(above)]
+}
+
+function ignoreRules(folder) {
+  const file = path.join(folder, '.gitignore')
+  if (!fs.existsSync(file)) return []
+  return fs.readFileSync(file, 'utf8').split(/\r?\n/).map((line) => line.trimEnd()).filter((line) => line && !line.startsWith('#')).map((line) => {
+    const pattern = line.replace(/^!/, '').replace(/\/$/, '')
+    const glob = pattern.replace(/^\\(?=[#!])/, '').replace(/^\//, '').replace(/\*\*\/|\*\*|\*|\?|[.+^${}()|]/g, (part) => ({ '**/': '(?:.*/)?', '**': '.*', '*': '[^/]*', '?': '[^/]' })[part] ?? `\\${part}`).replaceAll('[!', '[^')
+    return { folder, isKept: line.startsWith('!'), onlyFolders: line.endsWith('/'), matches: new RegExp(`^${pattern.includes('/') ? '' : '(?:.*/)?'}${glob}$`) }
+  })
+}
+
+// The last rule that fits decides, as in git.
+function isIgnored(file, isFolder, rules) {
+  const rule = rules.findLast((each) => (isFolder || !each.onlyFolders) && each.matches.test(path.relative(each.folder, file).split(path.sep).join('/')))
+  return rule !== undefined && !rule.isKept
 }
 
 function readText(target) {

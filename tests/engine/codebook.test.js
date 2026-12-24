@@ -1,12 +1,13 @@
 // The promises of the book, each tried on a copy of the small project in test/sample.
 import assert from 'node:assert/strict'
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
 import http from 'node:http'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { after, test } from 'node:test'
 import { gaps, packagesOf, readBook, saveLock } from '../../engine/book.js'
-import { looksSecret } from '../../engine/project.js'
+import { looksSecret, readProject } from '../../engine/project.js'
 import { difference, renderBook } from '../../engine/render.js'
 import { startServer } from '../../engine/serve.js'
 
@@ -130,6 +131,28 @@ test('secrets, settings files and ignored files stay out', async () => {
   assert.match(found(book, 'error')[0], /store\/store\.go looks like it holds a secret/)
   assert.equal(looksSecret('$password = "correct4horse5battery"'), true)
   assert.equal(looksSecret("'token' => 'validation.required'"), false)
+})
+
+test('without git the same files are left out', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'codebook-ignore-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const put = (name, text = 'x') => {
+    mkdirSync(path.dirname(path.join(root, name)), { recursive: true })
+    writeFileSync(path.join(root, name), text)
+  }
+  put('.gitignore', '# notes\n*.log\n!keep.log\n/top.txt\ncerts/\ndeep/**/gone.txt\npublic/build\ndata-[ab].txt\n\\#odd.txt\n')
+  put('app/cache/.gitignore', '*\n!.gitignore\n!shown.txt\n')
+  for (const name of ['a.log', 'app/b.log', 'app/keep.log', 'top.txt', 'app/top.txt', 'certs/ca.txt', 'app/certs/x.txt', 'app/x/certs', 'deep/gone.txt', 'deep/a/b/gone.txt', 'deep/a/stay.txt', 'public/build/x.js', 'app/public/build/x.js', 'data-a.txt', 'data-c.txt', '#odd.txt', 'app/cache/hidden.txt', 'app/cache/shown.txt', '.hidden/c.log', '.hidden/d.txt']) put(name)
+  execFileSync('git', ['init', '-q'], { cwd: root })
+  const names = async (sources) => [...(await readProject(root, sources)).files.keys()]
+  const [all, app] = [await names(['.']), await names(['app'])]
+  const before = process.env.PATH
+  process.env.PATH = '/nowhere'
+  t.after(() => (process.env.PATH = before))
+  assert.throws(() => execFileSync('git', ['--version'], { stdio: 'ignore' }))
+  assert.ok(all.includes('app/keep.log') && !all.includes('a.log') && !all.includes('certs/ca.txt'))
+  assert.deepEqual(await names(['.']), all)
+  assert.deepEqual(await names(['app']), app)
 })
 
 test('a link that leads back to the project is not followed', async () => {

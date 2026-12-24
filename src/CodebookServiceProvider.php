@@ -13,7 +13,10 @@ class CodebookServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        $this->mergeConfigFrom(__DIR__ . '/../config/codebook.php', 'codebook');
+        // Elsewhere a request does no work for this package at all.
+        if ($this->app->isLocal() || $this->app->runningInConsole()) {
+            $this->mergeConfigFrom(__DIR__ . '/../config/codebook.php', 'codebook');
+        }
     }
 
     public function boot(): void

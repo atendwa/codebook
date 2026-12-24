@@ -41,6 +41,12 @@ All are optional and go in `.env`.
 | `CODEBOOK_EDITOR` | `phpstorm` (without it), `vscode`, `cursor`, `zed`, an address with `{file}` and `{line}`, or empty for no button |
 | `CODEBOOK_PROJECT_PATH` | Where the project is on your computer, when the app runs in a container. For the editor button |
 
+It is an ordinary route of your app: whatever serves the app, serves the book. It looks for the book only when somebody opens the page.
+Outside the local environment a request does nothing for it.
+
+**When the book covers more than this app** and the app runs in a container, the container must see all of it. Mount the folder above
+as well, and set `CODEBOOK_PATH` to the book in there.
+
 **In a container, or with php-fpm**, the web server often has no Node. Run `php artisan codebook build` where Node is. The app then shows
 those pages, and says so at the top when they are older than the code.
 

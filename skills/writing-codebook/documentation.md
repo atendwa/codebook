@@ -29,7 +29,8 @@ Use these as a start. Merge the small ones, and leave out what the project does 
    place everything else.
 5. **What runs by itself.** Commands, the schedule, jobs, observers and listeners. See below. In Laravel, also run `php artisan
    schedule:list`: packages add tasks that `facts` cannot see.
-6. **What it depends on.** Packages that shape the code, and other systems: what for, what happens when they are down, who to ask.
+6. **What it depends on.** Packages that shape the code, and other systems: what for, what happens when they are down. Do not name
+   people: where the reader needs somebody, write "ask one of the seniors". The book lives in the repository for years.
 7. **Traps.** What looks wrong and is right, what looks right and is wrong, what must happen in a certain order.
 8. **Where to continue.** What is half done, known problems, and what the people who know it would do next. End with a first small task
    that is safe, and touches the usual path.
