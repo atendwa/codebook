@@ -30,9 +30,9 @@ export function writeSite(folder, pages) {
 }
 
 // Read once, at the start: a reader that keeps running must never serve its own pages with the styles of a newer version.
-const shared = new Map(['style.css', 'app.js', 'book.svg', 'text.woff2', 'text-italic.woff2', 'code.woff2'].map((name) => [name, fs.readFileSync(path.join(tool, 'assets', name))]))
+const shared = new Map(['style.css', 'app.js', 'grid.js', 'book.svg', 'text.woff2', 'text-italic.woff2', 'code.woff2'].map((name) => [name, fs.readFileSync(path.join(tool, 'assets', name))]))
 // In the address, so that a browser cannot keep an old one either.
-const version = digest(shared.get('style.css') + shared.get('app.js'))
+const version = digest(shared.get('style.css') + shared.get('app.js') + shared.get('grid.js'))
 export const sharedFiles = () => shared
 
 export async function renderBook(book) {
@@ -124,6 +124,7 @@ ${icons}
 </nav>
 <script>${partsScript}</script>
 <main id="main"${wide ? ' class="home"' : chapter || name === 'facts.html' ? ' class="doc"' : ''}>${main}</main>
+${wide ? `<script src="${TOP}../assets/grid.js?${version}"></script>` : ''}
 <script src="${TOP}data.js" defer></script>
 <script src="${TOP}../assets/app.js?${version}" defer></script>
 </body>
@@ -431,6 +432,6 @@ export const brokenHtml = (book) =>
   simplePage(book.title, `<header class="opening">${book.alone ? '' : `<p class="part"><a href="${TOP}index.html">All books</a></p>`}<h1>${esc(book.title)}</h1><p class="summary">This book is not shown, because part of it is not true any more. Correct these, then reload the page.</p></header>${problemList(book.problems.filter((problem) => problem.level === 'error'))}`, book.alone ? '' : '../')
 
 const simplePage = (title, main, up = '') =>
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="${up}assets/book.svg" type="image/svg+xml"><link rel="stylesheet" href="${up}assets/style.css?${version}"><script>${themeScript}</script></head><body class="single">${icons}<main id="main" class="home">${main}<p class="home-end"><button data-theme>${icon('sun')}${icon('moon')}<span>Light or dark</span></button></p></main><script src="${up}assets/app.js?${version}" defer></script></body></html>`
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(title)}</title><link rel="icon" href="${up}assets/book.svg" type="image/svg+xml"><link rel="stylesheet" href="${up}assets/style.css?${version}"><script>${themeScript}</script></head><body class="single">${icons}<main id="main" class="home">${main}<p class="home-end"><button data-theme>${icon('sun')}${icon('moon')}<span>Light or dark</span></button></p></main><script src="${up}assets/grid.js?${version}"></script><script src="${up}assets/app.js?${version}" defer></script></body></html>`
     .replaceAll(`${TOP}../`, up)
     .replaceAll(TOP, up)

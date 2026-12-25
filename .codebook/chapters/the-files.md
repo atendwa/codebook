@@ -19,7 +19,7 @@ The engine is flat: ten files in one folder, and each may only use the ones that
 | `serve.js` | The small server behind `codebook serve` |
 | `cli.js` | The commands |
 
-`assets/style.css` and `assets/app.js` are what the browser gets.
+`assets/style.css`, `assets/app.js` and `assets/grid.js` are what the browser gets.
 
 ## Where a change belongs
 

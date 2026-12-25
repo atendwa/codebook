@@ -15,7 +15,7 @@ library runs with `html: false`, so markup in a chapter is shown and never runs.
 
 ## What the script adds
 
-Reading works without `app.js`. It adds what needs memory or movement: search, the card about a name, questions, how far you are.
+Reading works without `app.js`, and without `grid.js`, which only rounds the boxes on a front page up to whole squares. `app.js` adds what needs memory or movement: search, the card about a name, questions, how far you are.
 
 The card needs to know every symbol of the project. That is in one file, `data.js`, made by [dataOf](engine/render.js#dataOf) and shared by all
 pages. "Used by" is not even in it: the file says what each symbol **uses**, and the browser turns that around when the first card opens.
