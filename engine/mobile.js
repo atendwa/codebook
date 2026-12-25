@@ -86,7 +86,7 @@ function dartMembers(parent) {
       continue
     }
     if (node.type !== ';') parts.push(node)
-    if (node.type === ';' || /^(function_body|enum_constant|import_or_export|part_directive|part_of_directive|library_name)$|_(definition|declaration)$/.test(node.type)) close()
+    if (node.type === ';' || /^(function_body|enum_constant|type_alias|import_or_export|part_directive|part_of_directive|library_name)$|_(definition|declaration)$/.test(node.type)) close()
   }
   close()
   return members

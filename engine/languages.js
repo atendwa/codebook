@@ -2,6 +2,7 @@
 // `id` that a chapter writes after the #. A use has either a `key` (certain) or a `method` name (a guess: "possibly").
 import path from 'node:path'
 import { dart, kotlin } from './mobile.js'
+import { python } from './python.js'
 
 export const walk = (node, visit) => {
   if (visit(node) === false) return
@@ -428,4 +429,4 @@ function jsLocals(top) {
   return locals
 }
 
-export const languages = { '.go': go, '.php': php, '.js': javascript, '.mjs': javascript, '.ts': { ...javascript, grammar: 'typescript' }, '.dart': dart, '.kt': kotlin }
+export const languages = { '.go': go, '.php': php, '.js': javascript, '.mjs': javascript, '.ts': { ...javascript, grammar: 'typescript' }, '.dart': dart, '.kt': kotlin, '.py': python }

@@ -93,8 +93,8 @@ function describe(symbol) {
   symbol.line = lineOf(file.text, symbol.name?.startIndex ?? node.startIndex)
   symbol.end = lineOf(file.text, node.endIndex)
   symbol.signature = (body ? file.text.slice(node.startIndex, body.startIndex) : node.text.split('\n')[0]).replace(/^(@\w+(\([^)]*\))?\s+)+/, '').replace(/\s+/g, ' ').trim()
-  symbol.doc = comments
-    .map((comment) => comment.text.replace(/^\/\*\*?|\*\/$|^\/\/\/?/g, ''))
+  symbol.doc ||= comments
+    .map((comment) => comment.text.replace(/^\/\*\*?|\*\/$|^\/\/\/?|^#+/g, ''))
     .join('\n')
     .split('\n')
     .map((line) => line.replace(/^\s*(\*|\/\/\/)?\s?/, '').trim())
@@ -143,6 +143,8 @@ export function fingerprint(file, symbol) {
       return
     }
     node.children.forEach(collect)
+    // In Python only the indentation says where a block ends.
+    if (node.type === 'block' && file.language.grammar === 'python') parts.push('end')
   }
   collect(symbol?.node ?? file.tree.rootNode)
   // A trailing comma is layout too: formatters add one when they break a line.

@@ -24,6 +24,8 @@ It walks to the leaves of the tree, which are the words of the code, and leaves 
 A comma before a closing bracket is dropped too, since formatters add one when they break a line. What remains changes only when the code
 does.
 
+Python is the exception: there, spaces say where a block ends. So the end of each block counts as a word.
+
 In a file without a parser, such as a settings file, there is no tree. Then lines are compared, without empty ones.
 
 ## The lock

@@ -72,7 +72,7 @@ Choose any name in the code to see what uses it. `/` opens the search. **At a gl
 yourself** asks the questions of all chapters and says which to read again. It is for the reader's own use: the answers are in the page,
 so it proves nothing to somebody else.
 
-"Used by" comes from reading the code, not running it. Where that cannot be certain it says "possibly". PHP, Go, JavaScript, TypeScript, Dart and Kotlin are understood. Files
+"Used by" comes from reading the code, not running it. Where that cannot be certain it says "possibly". PHP, Go, JavaScript, TypeScript, Python, Dart and Kotlin are understood. Files
 in other languages can be shown whole.
 
 The format is in [skills/writing-codebook/format.md](skills/writing-codebook/format.md).

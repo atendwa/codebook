@@ -8,7 +8,7 @@ import path from 'node:path'
 import { after, test } from 'node:test'
 import { gaps, packagesOf, readBook, saveLock } from '../../engine/book.js'
 import { inventoryOf, readManifests } from '../../engine/inventory.js'
-import { looksSecret, readProject } from '../../engine/project.js'
+import { fingerprint, looksSecret, readProject } from '../../engine/project.js'
 import { deadLinks, difference, renderBook } from '../../engine/render.js'
 import { startServer } from '../../engine/serve.js'
 
@@ -337,7 +337,7 @@ test('Dart: members, types that are stated or made, and what an import brings', 
     'pubspec.yaml': 'name: shop\n',
     'lib/api.dart': "/// Talks to the shop.\nclass Api extends Base {\n  Api._();\n  static final one = Api._();\n  @override\n  Future<int> load() async => _read();\n  int _read() => 1;\n}\nclass Base { void close() {} }\nclass Other { void close() {} }\n",
     'lib/all.dart': "export 'api.dart';\n",
-    'lib/main.dart': "import 'package:shop/all.dart';\nimport 'api.dart' as api;\nclass Home { Home(this.source); final Api source;\n void show(Other close) { source.close(); final made = Api._(); made.load(); api.Other(); close.close(); unknown.load(); [1, ?made]; } }\n",
+    'lib/main.dart': "import 'package:shop/all.dart';\nimport 'api.dart' as api;\ntypedef Clip = ({String? text});\n/// Shows.\nclass Home { Home(this.source); final Api source;\n void show(Other close) { source.close(); final made = Api._(); made.load(); api.Other(); close.close(); unknown.load(); [1, ?made]; } }\n",
   })
   assert.deepEqual(Object.keys(usesOf(book, 'Home.show')).sort(), ['Api', 'Api._', 'Api.load', 'Base.close', 'Other', 'Other.close'])
   assert.deepEqual(usesOf(book, 'Api.load'), { 'Api._read': true })
@@ -353,6 +353,22 @@ test('Kotlin: companions, nested classes, inherited members and the two spots it
   })
   assert.deepEqual(Object.keys(usesOf(book, 'Service.go')).sort(), ['Base.stop', 'Engine', 'Engine.MAX', 'Engine.Rule', 'Engine.Rule.fits', 'Engine.make', 'Engine.run', 'Other', 'Other.stop', 'Service.help'])
   assert.ok([...book.project.files.values()].every((file) => file.uses.every((use) => !file.text.slice(use.start, use.end).includes('opem'))))
+})
+
+test('Python: methods, names from other files, what is hidden, and where a block ends', async () => {
+  const files = {
+    'shop/till.py': 'from .stock import Store as Shelf, count\nfrom . import stock\nimport json, os.path\n\nLIMIT, RATE = 3, 2\n\n@final\nclass Till(Shelf):\n    """Sells."""\n    OPEN = 1\n    def sell(self, other, *, close=None):\n        self.help(LIMIT)\n        stock.count(count=1)\n        Shelf.take(self)\n        other.help(); close(); json.load()\n        rows = [RATE for RATE in other]\n        if rows:\n            self.OPEN = 2\n            count(rows)\n    def help(self, n): return n\n\ndef load(): pass\ndef close(): pass\n',
+    'shop/stock.py': '# How many there are.\ndef count(count=1): return count\nclass Store:\n    def take(self): pass\n',
+  }
+  const book = await projectOf(files)
+  assert.deepEqual(Object.keys(usesOf(book, 'Till.sell')).sort(), ['LIMIT', 'Store', 'Store.take', 'Till.OPEN', 'Till.help', 'count'])
+  assert.deepEqual(usesOf(book, 'count'), {})
+  const find = (one, id) => one.project.symbols.find((symbol) => symbol.id === id)
+  assert.equal(find(book, 'Till').doc, 'Sells.')
+  assert.equal(find(book, 'count').doc, 'How many there are.')
+  const moved = await projectOf({ ...files, 'shop/till.py': files['shop/till.py'].replace('            count(rows)', '        count(rows)') })
+  const print = (one) => fingerprint(find(one, 'Till.sell').file, find(one, 'Till.sell'))
+  assert.notEqual(print(book), print(moved))
 })
 
 test('TypeScript: short names from package.json, default exports and fields of "this"', async () => {

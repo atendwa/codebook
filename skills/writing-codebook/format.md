@@ -63,7 +63,7 @@ One `name: value` on each line. Do not quote the values.
 | `map: folder` | Draws which folders use which. Nothing after the colon means the whole project |
 
 A chapter may have many blocks. Put a `##` heading between them, because text after a block belongs to that block.
-Names work in PHP, Go, JavaScript, TypeScript, Dart and Kotlin. A class inside a class is `Outer.Inner`, a Dart constructor `Type.new` or `Type.name`, and what is in a Kotlin companion counts as in its class. JavaScript also has `object.method` for an object at the top of a file. Other files can only be shown whole.
+Names work in PHP, Go, JavaScript, TypeScript, Python, Dart and Kotlin. A class inside a class is `Outer.Inner`, a Dart constructor `Type.new` or `Type.name`, and what is in a Kotlin companion counts as in its class. JavaScript also has `object.method` for an object at the top of a file. Other files can only be shown whole.
 Beside code there is half the width: keep tables there to two or three short columns.
 
 ### Lists

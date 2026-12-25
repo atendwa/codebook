@@ -12,6 +12,7 @@ const copies = {
   [`${parser}/wasm/tree-sitter-go.wasm`]: 'build/parser/tree-sitter-go.wasm',
   [`${parser}/wasm/tree-sitter-javascript.wasm`]: 'build/parser/tree-sitter-javascript.wasm',
   [`${parser}/wasm/tree-sitter-php.wasm`]: 'build/parser/tree-sitter-php.wasm',
+  [`${parser}/wasm/tree-sitter-python.wasm`]: 'build/parser/tree-sitter-python.wasm',
   [`${parser}/wasm/tree-sitter-typescript.wasm`]: 'build/parser/tree-sitter-typescript.wasm',
   'node_modules/@repomix/tree-sitter-wasms/out/tree-sitter-dart.wasm': 'build/parser/tree-sitter-dart.wasm',
   'node_modules/@repomix/tree-sitter-wasms/out/tree-sitter-kotlin.wasm': 'build/parser/tree-sitter-kotlin.wasm',

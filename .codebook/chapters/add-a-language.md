@@ -53,9 +53,9 @@ What `link`, `fingerprint`, the map and the cards do with it needed no change. T
 > write into `symbols`. Guessing them costs more time than looking.
 
 ```quiz
-ask: You add Python and forget `uses`. What happens?
+ask: You add Ruby and forget `uses`. What happens?
 right: The build stops with an error, because every language must have it
-wrong: Python code is shown, only without links
-wrong: Python files are shown whole, as before
+wrong: Ruby code is shown, only without links
+wrong: Ruby files are shown whole, as before
 why: `link` calls `uses` on each parsed file. Only `prepare`, `imports` and `forParser` may be missing, which the `?.` in `readProject` allows.
 ```
