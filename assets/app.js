@@ -17,6 +17,25 @@
     save('theme', root.dataset.theme)
   }))
 
+  // The lines on a cover continue the lines of the page behind it, wherever the cover is.
+  const covers = all('.hero, .cover')
+  const alignLines = () => {
+    for (const cover of covers) {
+      // A card moves up under the mouse, so measure its place in the list, not the card.
+      const place = cover.closest('.book')
+      const { left, top } = (place ?? cover).getBoundingClientRect()
+      const border = place ? cover.parentElement.clientLeft : 0
+      cover.style.setProperty('--grid-x', `${-1 - ((left + scrollX + border) % 24)}px`)
+      cover.style.setProperty('--grid-y', `${-1 - ((top + scrollY + border) % 24)}px`)
+    }
+    if (document.body.getAnimations().length) requestAnimationFrame(alignLines)
+  }
+  if (covers.length) {
+    const watch = new ResizeObserver(alignLines)
+    for (const each of [document.body, ...covers]) watch.observe(each)
+    alignLines()
+  }
+
   // Contents: beside the page when there is room, over it when there is not.
   const nav = find('#nav')
   const isNarrow = matchMedia('(max-width: 56rem)')
@@ -27,6 +46,7 @@
     root.dataset.nav = root.dataset.nav === 'closed' ? 'open' : 'closed'
     save('nav', root.dataset.nav)
     showNav()
+    alignLines()
   })
   nav?.addEventListener('toggle', showNav)
   isNarrow.addEventListener('change', () => { if (nav?.matches(':popover-open')) nav.hidePopover(); showNav() })
