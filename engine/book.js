@@ -162,8 +162,8 @@ function readList(book, content, report) {
   }
   list.rest = items.filter((item) => !notes.has(item.name))
   list.items = items
-  const bare = list.rest.filter((item) => !item.about)
-  if (bare.length) report('warning', `lists ${list.kind} without a word about ${someOf(bare)}`)
+  const bare = list.rest.filter((item) => !item.about && !item.isPlain)
+  if (bare.length && sections[list.kind].isVital) report('warning', `lists ${list.kind} without a word about ${someOf(bare)}`)
   return list
 }
 

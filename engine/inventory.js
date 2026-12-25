@@ -21,7 +21,7 @@ export const sections = {
   models: { title: 'Models', one: 'Model' },
   resources: { title: 'Filament resources', one: 'Resource' },
   android: { title: 'What Android starts', one: 'Android starts it', isVital: true },
-  permissions: { title: 'Permissions', one: 'Permission', isVital: true },
+  permissions: { title: 'Permissions', one: 'Permission' },
   packages: { title: 'Packages', one: 'Package', isVital: true },
 }
 
@@ -145,8 +145,9 @@ function readAndroid(file, project, found) {
       continue
     }
     const symbol = project.symbols.find((each) => each.id === name && /\.kt$/.test(each.file.name))
+    // A screen, or a widget that Android redraws: nobody needs to be told what that is.
     const actions = [...inside.matchAll(/<action\b[^>]*android:name="([^"]+)"/g)].map(([, action]) => action.split('.').at(-1))
-    found.android.push({ name, symbol, file: symbol?.file ?? file, line: symbol ? undefined : line, fact: [kind, ...actions].join(', '), about: symbol?.doc ?? '' })
+    found.android.push({ name, symbol, file: symbol?.file ?? file, line: symbol ? undefined : line, fact: [kind, ...actions].join(', '), about: symbol?.doc ?? '', isPlain: kind === 'activity' || actions.join() === 'APPWIDGET_UPDATE' })
   }
 }
 
