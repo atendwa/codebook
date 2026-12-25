@@ -19,7 +19,7 @@
 | `exclude` | Patterns to leave out: `["**/testdata/**"]` |
 | `reader_knows` | Names that may be used as asides: `["php", "laravel"]` |
 | `parts` | `[{ "title": "Start here", "chapters": ["what-it-does"] }]`. The names are files in `chapters/` |
-| `color` | The ink of the book: `iris`, `blue`, `teal`, `rose` or `amber`. Without it: `blue` for documentation, `iris` for learn |
+| `color` | The ink of the book: `iris`, `blue`, `teal`, `rose` or `amber`. Without it: `blue` for documentation, `iris` for learn. One colour for each project: its books share it |
 | `slug` | The name in the address. Without it, the name of the project's folder |
 | `root` | Only when the book is not inside its project, or covers several: the path to the folder that holds them all |
 
