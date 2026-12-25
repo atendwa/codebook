@@ -132,6 +132,8 @@ test('secrets, settings files and ignored files stay out', async () => {
   assert.match(found(book, 'error')[0], /store\/store\.go looks like it holds a secret/)
   assert.equal(looksSecret('$password = "correct4horse5battery"'), true)
   assert.equal(looksSecret("'token' => 'validation.required'"), false)
+  assert.equal(looksSecret("$pin ? 'api/v1/auth/pin-token' : 'api/v1/auth/token'"), false)
+  assert.equal(looksSecret('$token = "aB3dE/fG7hI9jK/lM2nO4pQ"'), true)
 })
 
 test('without git the same files are left out', async (t) => {

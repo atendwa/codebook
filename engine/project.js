@@ -19,7 +19,13 @@ const secrets = [
   /(password|passwd|secret|api_?key|token)["']?\s*(=>|:=|=|:)\s*["'](?=[^"'\s]*\d)(?=[^"'\s]*[a-z])[^"'\s$\\{}]{16,}["']/i,
 ]
 
-export const looksSecret = (text) => secrets.some((pattern) => pattern.test(text))
+// An address such as 'api/v1/auth/token' is only small letters, unlike a key that happens to have a slash.
+const address = /(["'])\/?(?:[a-z\d_.-]{1,24}\/)+[a-z\d_.-]{1,24}\1/g
+
+export const looksSecret = (text) => {
+  const rest = text.replace(address, "''")
+  return secrets.some((pattern) => pattern.test(rest))
+}
 export const digest = (text) => createHash('sha256').update(text).digest('hex').slice(0, 16)
 
 let parser
