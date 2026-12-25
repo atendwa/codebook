@@ -8,7 +8,8 @@ The engine is flat: ten files in one folder, and each may only use the ones that
 
 | File | Knows about |
 |---|---|
-| `languages.js` | What a function, a class and a use look like in PHP, Go and JavaScript |
+| `languages.js` | What a function, a class and a use look like in PHP, Go, JavaScript and TypeScript |
+| `mobile.js` | The same for Dart and Kotlin |
 | `project.js` | Which files to read, and how to join them into one project |
 | `inventory.js` | What a job, an observer or a scheduled task looks like in Laravel |
 | `book.js` | Chapters: their blocks, links and questions, and everything that can be wrong with them |

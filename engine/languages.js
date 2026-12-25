@@ -1,6 +1,7 @@
 // What counts as a symbol and as a use of one, for each language. A symbol has a `key`, unique in the project, and an
 // `id` that a chapter writes after the #. A use has either a `key` (certain) or a `method` name (a guess: "possibly").
 import path from 'node:path'
+import { dart, kotlin } from './mobile.js'
 
 export const walk = (node, visit) => {
   if (visit(node) === false) return
@@ -282,10 +283,18 @@ const javascript = {
     for (const { node, declaration } of jsStatements(file.tree.rootNode)) {
       const name = declaration.childForFieldName('name')
       if (/^(generator_)?function_declaration$/.test(declaration.type)) add(name.text, node, name)
-      if (declaration.type === 'class_declaration') {
-        add(name.text, node, name)
+      if (name && node.children.some((each) => each.type === 'default')) file.defaultName = name.text
+      if (/^(interface|type_alias|enum)_declaration$/.test(declaration.type)) add(name.text, node, name)
+      if (/^(abstract_)?class_declaration$/.test(declaration.type)) {
+        const fields = new Map()
+        add(name.text, node, name, { fields })
         for (const member of declaration.childForFieldName('body').namedChildren) {
           const memberName = member.childForFieldName('name')
+          const returned = member.childForFieldName('return_type')?.namedChildren[0]
+          if (returned?.type === 'type_identifier') fields.set(memberName.text, returned.text)
+          if (member.type === 'public_field_definition') fields.set(memberName.text, tsType(member))
+          // A parameter of the constructor with "private" or the like is a field too.
+          if (memberName?.text === 'constructor') for (const each of member.childForFieldName('parameters').namedChildren) if (each.namedChildren[0]?.type === 'accessibility_modifier') fields.set(each.childForFieldName('pattern').text, tsType(each))
           if (member.type === 'method_definition') add(`${name.text}.${memberName.text}`, member, memberName, { method: memberName.text })
         }
       }
@@ -305,15 +314,38 @@ const javascript = {
     return symbols
   },
 
-  // Only names that the file declares or imports. What an object is, the code does not say, so nothing is guessed about it.
+  // Only names that the file declares or imports, and what follows "this". What another object is, the code does not say, so
+  // nothing is guessed about it.
   uses(file, project) {
     const uses = []
-    const keyOf = (name) => file.imports.get(name) ?? `${file.name}:${name}`
+    const keyOf = (name) => (file.imports.get(name) ?? `${file.name}:${name}`).replace(/^(.*):default$/, (key, target) => `${target}:${project.files.get(target)?.defaultName}`)
     for (const { node: top, declaration } of jsStatements(file.tree.rootNode)) {
       if (top.type === 'import_statement') continue
       const locals = jsLocals(declaration)
+      const owner = /class_declaration$/.test(declaration.type) && keyOf(declaration.childForFieldName('name')?.text)
+      // The class of a value, where the code states it: this.pos, new Pos(), what a method returns, a constant made with new.
+      const made = new Map()
+      const typeOf = (node) => {
+        if (node?.type === 'this') return owner
+        if (node?.type === 'identifier') return made.get(node.text) ?? (locals.has(node.text) || !project.byKey.get(keyOf(node.text))?.fields ? undefined : keyOf(node.text))
+        if (node?.type === 'new_expression') return keyOf(node.childForFieldName('constructor').text)
+        if (node?.type === 'call_expression') return typeOf(node.childForFieldName('function'))
+        if (node?.type !== 'member_expression') return undefined
+        const found = project.byKey.get(typeOf(node.childForFieldName('object')))
+        const type = found?.fields?.get(node.childForFieldName('property').text)
+        return type && (found.file === file ? keyOf(type) : (found.file.imports.get(type) ?? `${found.file.name}:${type}`))
+      }
       walk(top, (node) => {
+        if (node.type !== 'variable_declarator' || node.childForFieldName('value')?.type !== 'new_expression') return
+        const name = node.childForFieldName('name').text
+        made.set(name, made.has(name) || node.parent.children[0].type !== 'const' ? undefined : typeOf(node.childForFieldName('value')))
+      })
+      walk(top, (node) => {
+        if (node.type === 'type_identifier') uses.push({ node, key: keyOf(node.text) })
         if (node.type === 'member_expression') {
+          const [before, after] = [node.childForFieldName('object'), node.childForFieldName('property')]
+          if (owner && before.type === 'this') uses.push({ node: after, key: `${owner}.${after.text}` })
+          else if (typeOf(before)) uses.push({ node: after, key: `${typeOf(before)}.${after.text}` })
           const [object, member] = [node.childForFieldName('object'), node.childForFieldName('property')]
           if (object.type !== 'identifier' || locals.has(object.text)) return
           const key = keyOf(object.text)
@@ -326,14 +358,14 @@ const javascript = {
   },
 
   // Name in this file -> the symbol it stands for, for files of this project.
-  imports(file) {
+  imports(file, project) {
     const imports = new Map()
     for (const node of file.tree.rootNode.namedChildren) {
       if (node.type !== 'import_statement') continue
-      const source = node.childForFieldName('source').text.slice(1, -1)
-      if (!source.startsWith('.')) continue
-      const target = path.posix.join(file.folder, /\.\w+$/.test(source) ? source : `${source}.js`)
+      const target = jsFile(node.childForFieldName('source')?.text.slice(1, -1) ?? '', file, project)
+      if (!target) continue
       walk(node, (each) => {
+        if (each.type === 'import_clause' && each.namedChildren[0].type === 'identifier') imports.set(each.namedChildren[0].text, `${target}:default`)
         if (each.type === 'namespace_import') imports.set(each.namedChildren[0].text, `${target}:*`)
         if (each.type !== 'import_specifier') return
         const name = each.childForFieldName('name').text
@@ -342,6 +374,21 @@ const javascript = {
     }
     return imports
   },
+}
+
+const tsType = (node) => node.childForFieldName('type')?.namedChildren.find((each) => each.type === 'type_identifier')?.text
+
+// What an import names -> the file in this project. "#services/pos" is a short name from "imports" in package.json.
+function jsFile(source, file, project) {
+  let target = source.startsWith('.') ? path.posix.join(file.folder, source) : null
+  if (source.startsWith('#')) {
+    project.jsNames ??= Object.entries(JSON.parse(project.files.get('package.json')?.text ?? '{}').imports ?? {}).filter(([, to]) => typeof to === 'string')
+    for (const [name, to] of project.jsNames) {
+      const [start, end] = name.split('*')
+      if (end === undefined ? source === name : source.startsWith(start)) target = path.posix.normalize(to.replace('*', source.slice(start.length)))
+    }
+  }
+  return target && [target, `${target}.js`, `${target}.ts`, target.replace(/\.js$/, '.ts'), `${target}/index.ts`, `${target}/index.js`].find((name) => project.files.has(name))
 }
 
 // The statements at the top of a file, without their "export". A script that is one big function, called at once, counts as its inside.
@@ -364,6 +411,7 @@ function jsLocals(top) {
     if (!node) return
     if (/^(identifier|shorthand_property_identifier_pattern)$/.test(node.type)) return void locals.add(node.text)
     if (node.type === 'pair_pattern') return declare(node.childForFieldName('value'))
+    if (/^(required|optional)_parameter$/.test(node.type)) return declare(node.childForFieldName('pattern'))
     if (/assignment_pattern$/.test(node.type)) return declare(node.childForFieldName('left'))
     if (/pattern$|^formal_parameters$/.test(node.type)) node.namedChildren.forEach(declare)
   }
@@ -380,4 +428,4 @@ function jsLocals(top) {
   return locals
 }
 
-export const languages = { '.go': go, '.php': php, '.js': javascript, '.mjs': javascript }
+export const languages = { '.go': go, '.php': php, '.js': javascript, '.mjs': javascript, '.ts': { ...javascript, grammar: 'typescript' }, '.dart': dart, '.kt': kotlin }

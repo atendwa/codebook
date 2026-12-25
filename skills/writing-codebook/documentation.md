@@ -26,7 +26,7 @@ part "Start here".
 ## What runs by itself is complete
 
 Nobody finds an observer by clicking. Use a `list` for commands, schedule, jobs, observers, listeners and packages: `check` reports any
-that is missing. In Laravel also run `php artisan schedule:list`, because packages add tasks that `facts` cannot see.
+that is missing. In an Android app add `android` and `permissions`. In Laravel also run `php artisan schedule:list`, because packages add tasks that `facts` cannot see.
 
 Write a note only when it says more than the name: what happens when it does not run, runs twice or late; whether to run it by hand; what
 it needs (a worker, a VPN); what surprises ("sends mail each time an order is saved"). The rest is folded away with its own description.

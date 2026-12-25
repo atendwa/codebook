@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { after, test } from 'node:test'
 import { gaps, packagesOf, readBook, saveLock } from '../../engine/book.js'
-import { inventoryOf } from '../../engine/inventory.js'
+import { inventoryOf, readManifests } from '../../engine/inventory.js'
 import { looksSecret, readProject } from '../../engine/project.js'
 import { deadLinks, difference, renderBook } from '../../engine/render.js'
 import { startServer } from '../../engine/serve.js'
@@ -317,4 +317,59 @@ test('every link goes somewhere, and every button does something', async () => {
   }
   pages.set('saving.html', pages.get('saving.html') + '<a href="gone.html">x</a><a href="checking.html#gone">y</a><a>z</a>')
   assert.deepEqual(deadLinks(pages).map(({ href }) => href), ['gone.html', 'checking.html#gone', ''])
+})
+
+// A small project of its own for each language: { file: text }.
+async function projectOf(files) {
+  const root = mkdtempSync(path.join(tmpdir(), 'codebook-'))
+  copies.push(root)
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(path.dirname(path.join(root, name)), { recursive: true })
+    writeFileSync(path.join(root, name), text)
+  }
+  return { project: await readProject(root) }
+}
+
+test('Dart: members, types that are stated or made, and what an import brings', async () => {
+  const book = await projectOf({
+    'pubspec.yaml': 'name: shop\n',
+    'lib/api.dart': "/// Talks to the shop.\nclass Api extends Base {\n  Api._();\n  static final one = Api._();\n  @override\n  Future<int> load() async => _read();\n  int _read() => 1;\n}\nclass Base { void close() {} }\nclass Other { void close() {} }\n",
+    'lib/all.dart': "export 'api.dart';\n",
+    'lib/main.dart': "import 'package:shop/all.dart';\nimport 'api.dart' as api;\nclass Home { Home(this.source); final Api source;\n void show(Other close) { source.close(); final made = Api._(); made.load(); api.Other(); close.close(); unknown.load(); [1, ?made]; } }\n",
+  })
+  assert.deepEqual(Object.keys(usesOf(book, 'Home.show')).sort(), ['Api', 'Api._', 'Api.load', 'Base.close', 'Other', 'Other.close'])
+  assert.deepEqual(usesOf(book, 'Api.load'), { 'Api._read': true })
+  const api = book.project.symbols.find((symbol) => symbol.id === 'Api')
+  assert.equal(api.doc, 'Talks to the shop.')
+  assert.equal(book.project.symbols.find((symbol) => symbol.id === 'Api.load').signature, 'Future<int> load() async => _read();'.slice(0, 18))
+})
+
+test('Kotlin: companions, nested classes, inherited members and the two spots its parser cannot read', async () => {
+  const book = await projectOf({
+    'app/src/main/kotlin/a/Engine.kt': 'package a.core\n\nopen class Base { fun stop() {} }\nclass Engine(val name: String) : Base() {\n    var isOn = false; private set\n    fun run(): Engine = this\n    companion object { const val MAX = 3; fun make() = Engine("x") }\n    class Rule {\n        fun fits() = true\n    }\n}\n',
+    'app/src/main/kotlin/a/Service.kt': 'package a\n\nimport a.core.Engine as E\n\nclass Service(private val engine: E) {\n    private val open = HashMap<Int, Int>()\n    fun go(other: Other) { engine.run().stop(); E.make(); open.remove(E.MAX); E.Rule().fits(); help(); other.stop() }\n    private fun help() = Unit\n}\nclass Other { fun stop() {} }\n',
+  })
+  assert.deepEqual(Object.keys(usesOf(book, 'Service.go')).sort(), ['Base.stop', 'Engine', 'Engine.MAX', 'Engine.Rule', 'Engine.Rule.fits', 'Engine.make', 'Engine.run', 'Other', 'Other.stop', 'Service.help'])
+  assert.ok([...book.project.files.values()].every((file) => file.uses.every((use) => !file.text.slice(use.start, use.end).includes('opem'))))
+})
+
+test('TypeScript: short names from package.json, default exports and fields of "this"', async () => {
+  const book = await projectOf({
+    'package.json': '{ "imports": { "#services/*": "./app/services/*.js" } }',
+    'app/services/pos.ts': 'export interface Line { id: number }\nexport default class Pos { list(): Line[] { return [] }\n close() {} }\n',
+    'app/till.ts': "import PosService, { type Line } from '#services/pos'\nexport class Till { constructor(private pos: PosService) {}\n show(line: Line) { this.help(); const other = new PosService(); other.close(); return this.pos.list() }\n help() {} }\n",
+  })
+  assert.deepEqual(Object.keys(usesOf(book, 'Till.show')).sort(), ['Line', 'Pos', 'Pos.close', 'Pos.list', 'Till.help'])
+})
+
+test('an Android app: what the system starts, what it may do, and the packages of Flutter', async () => {
+  const { project } = await projectOf({
+    'pubspec.yaml': 'name: shop\ndependencies:\n  flutter:\n    sdk: flutter\n  http: ^1.2.0\n',
+    'android/app/src/main/AndroidManifest.xml': '<manifest>\n<!-- <uses-permission android:name="android.permission.CAMERA"/> -->\n<uses-permission android:name="android.permission.INTERNET"/>\n<application><service android:name=".Work" android:exported="false">\n<intent-filter><action android:name="android.net.VpnService"/></intent-filter></service></application></manifest>',
+    'android/app/src/main/kotlin/Work.kt': 'package shop\n\n/** Keeps working. */\nclass Work {\n}\n',
+  })
+  const found = inventoryOf(project, readManifests(project.root, ['.']))
+  assert.deepEqual(found.permissions.map(({ name, line }) => [name, line]), [['INTERNET', 3]])
+  assert.deepEqual(found.android.map(({ name, fact, about }) => [name, fact, about]), [['Work', 'service, VpnService', 'Keeps working.']])
+  assert.deepEqual(found.packages.map(({ name, fact }) => [name, fact]), [['http', '^1.2.0']])
 })

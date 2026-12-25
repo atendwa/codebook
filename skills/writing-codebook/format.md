@@ -63,7 +63,7 @@ One `name: value` on each line. Do not quote the values.
 | `map: folder` | Draws which folders use which. Nothing after the colon means the whole project |
 
 A chapter may have many blocks. Put a `##` heading between them, because text after a block belongs to that block.
-Names work in PHP, Go and JavaScript, there also `object.method` for an object at the top of a file. Other files can only be shown whole.
+Names work in PHP, Go, JavaScript, TypeScript, Dart and Kotlin. A class inside a class is `Outer.Inner`, a Dart constructor `Type.new` or `Type.name`, and what is in a Kotlin companion counts as in its class. JavaScript also has `object.method` for an object at the top of a file. Other files can only be shown whole.
 Beside code there is half the width: keep tables there to two or three short columns.
 
 ### Lists
@@ -80,7 +80,7 @@ SendOrderToKitchen: Needs a queue worker. Without one, orders are paid and nobod
 ````
 
 `of` is one of `commands`, `schedule`, `jobs`, `observers`, `listeners`, `events`, `notifications`, `mail`, `middleware`, `policies`,
-`providers`, `models`, `resources` (Filament) or `packages`. `only` is optional: one folder. Any other line is a name, as `facts`
+`providers`, `models`, `resources` (Filament), `android` (services, receivers and screens in its manifest), `permissions` or `packages`. `only` is optional: one folder. Any other line is a name, as `facts`
 writes it, and your note. New jobs appear by themselves. A note about one that is gone is an error.
 
 ### Questions

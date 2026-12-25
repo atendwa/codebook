@@ -9,7 +9,7 @@ import { digest } from './project.js'
 // Named one by one, so that only these are in the bundle.
 const grammars = {
   php: () => import('shiki/langs/php.mjs'), blade: () => import('shiki/langs/blade.mjs'), go: () => import('shiki/langs/go.mjs'),
-  javascript: () => import('shiki/langs/javascript.mjs'), typescript: () => import('shiki/langs/typescript.mjs'), jsx: () => import('shiki/langs/jsx.mjs'), tsx: () => import('shiki/langs/tsx.mjs'), vue: () => import('shiki/langs/vue.mjs'),
+  javascript: () => import('shiki/langs/javascript.mjs'), typescript: () => import('shiki/langs/typescript.mjs'), jsx: () => import('shiki/langs/jsx.mjs'), tsx: () => import('shiki/langs/tsx.mjs'), vue: () => import('shiki/langs/vue.mjs'), svelte: () => import('shiki/langs/svelte.mjs'),
   html: () => import('shiki/langs/html.mjs'), css: () => import('shiki/langs/css.mjs'), sql: () => import('shiki/langs/sql.mjs'), bash: () => import('shiki/langs/bash.mjs'),
   json: () => import('shiki/langs/json.mjs'), yaml: () => import('shiki/langs/yaml.mjs'), toml: () => import('shiki/langs/toml.mjs'), ini: () => import('shiki/langs/ini.mjs'), xml: () => import('shiki/langs/xml.mjs'), dotenv: () => import('shiki/langs/dotenv.mjs'),
   docker: () => import('shiki/langs/docker.mjs'), make: () => import('shiki/langs/make.mjs'), systemd: () => import('shiki/langs/systemd.mjs'), nginx: () => import('shiki/langs/nginx.mjs'), diff: () => import('shiki/langs/diff.mjs'),

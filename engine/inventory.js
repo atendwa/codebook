@@ -2,6 +2,7 @@
 // so that a list in a chapter is complete and stays true. Nothing here runs the project.
 import fs from 'node:fs'
 import path from 'node:path'
+import { parse } from 'yaml'
 import { walk } from './languages.js'
 
 // title, what one of them is called, and whether documentation has to say something about each
@@ -19,12 +20,15 @@ export const sections = {
   providers: { title: 'Service providers', one: 'Provider' },
   models: { title: 'Models', one: 'Model' },
   resources: { title: 'Filament resources', one: 'Resource' },
+  android: { title: 'What Android starts', one: 'Android starts it', isVital: true },
+  permissions: { title: 'Permissions', one: 'Permission', isVital: true },
   packages: { title: 'Packages', one: 'Package', isVital: true },
 }
 
 export function inventoryOf(project, manifests) {
   const found = Object.fromEntries(Object.keys(sections).map((kind) => [kind, []]))
   for (const file of project.files.values()) {
+    if (/(^|\/)AndroidManifest\.xml$/.test(file.name) && !/\/src\/(debug|profile|test|androidTest)\//.test(file.name)) readAndroid(file, project, found)
     if (!file.tree || file.isTest || file.isSecret) continue
     if (file.name.endsWith('.go')) {
       const main = file.symbols.find((symbol) => symbol.id === 'main')
@@ -128,6 +132,24 @@ function readCalls(file, found) {
   })
 }
 
+// The parts of an Android app that the system may start without anybody opening it, and what it may do.
+function readAndroid(file, project, found) {
+  const text = file.text.replace(/<!--[\s\S]*?-->/g, (comment) => comment.replace(/[^\n]/g, ' '))
+  for (const { 1: kind, 2: settings, 3: inside = '', index } of text.matchAll(/<(uses-permission|service|receiver|provider|activity)\b([^>]*?)(?:\/>|>([\s\S]*?)<\/\1>)/g)) {
+    const full = settings.match(/android:name="([^"]+)"/)?.[1]
+    if (!full) continue
+    const line = file.text.slice(0, index).split('\n').length
+    const name = full.split('.').at(-1)
+    if (kind === 'uses-permission') {
+      if (!/tools:node="remove"/.test(settings)) found.permissions.push({ name, file, line, fact: settings.match(/maxSdkVersion="(\d+)"/) ? `up to Android API ${settings.match(/maxSdkVersion="(\d+)"/)[1]}` : '', about: '' })
+      continue
+    }
+    const symbol = project.symbols.find((each) => each.id === name && /\.kt$/.test(each.file.name))
+    const actions = [...inside.matchAll(/<action\b[^>]*android:name="([^"]+)"/g)].map(([, action]) => action.split('.').at(-1))
+    found.android.push({ name, symbol, file: symbol?.file ?? file, line: symbol ? undefined : line, fact: [kind, ...actions].join(', '), about: symbol?.doc ?? '' })
+  }
+}
+
 const callText = (call) => `${call.childForFieldName('name').text}${call.childForFieldName('arguments').text}`.replace(/\s+/g, ' ')
 
 // `Schedule::weekdays()->onOneServer()->group(function () { ... })` also decides when the tasks inside it run.
@@ -142,7 +164,7 @@ function groupsAround(node) {
 
 const unquoted = (text) => text.replace(/^(['"])([\s\S]*)\1$/, '$2').trim()
 
-// Composer, npm and Go. Only what the project asks for itself, without the tools for development.
+// Composer, npm, Go and Flutter. Only what the project asks for itself, without the tools for development.
 export function readManifests(root, sources) {
   const folders = new Set(['.'])
   for (const source of sources) for (let at = path.posix.normalize(source); at !== '.' && !at.startsWith('..'); at = path.posix.dirname(at)) if (fs.statSync(path.join(root, at), { throwIfNoEntry: false })?.isDirectory()) folders.add(at)
@@ -151,7 +173,7 @@ export function readManifests(root, sources) {
     return fs.lstatSync(file, { throwIfNoEntry: false })?.isFile() ? fs.readFileSync(file, 'utf8') : null
   }
   return [...folders].sort().flatMap((folder) =>
-    ['composer.json', 'package.json', 'go.mod'].flatMap((base) => {
+    ['composer.json', 'package.json', 'go.mod', 'pubspec.yaml'].flatMap((base) => {
       const name = path.posix.join(folder, base)
       const text = read(name)
       const lock = base === 'composer.json' ? path.posix.join(folder, 'composer.lock') : null
@@ -162,6 +184,7 @@ export function readManifests(root, sources) {
 
 function packagesIn({ name, base, text, lock }) {
   if (base === 'go.mod') return [...text.matchAll(/^(?:require\s+)?\s*([\w.-]+\.[\w-]+\/\S+)\s+(v\S+)\s*$/gm)].map(([, each, version]) => ({ name: each, fact: version, about: '', from: name }))
+  if (base === 'pubspec.yaml') return Object.entries(parse(text)?.dependencies ?? {}).filter(([, version]) => !version?.sdk).map(([each, version]) => ({ name: each, fact: typeof version === 'string' ? version : '', about: '', from: name }))
   const installed = new Map((lock ? JSON.parse(lock).packages ?? [] : []).map((each) => [each.name, each]))
   const { require: asked, dependencies } = JSON.parse(text)
   return Object.entries((base === 'composer.json' ? asked : dependencies) ?? {})

@@ -15,7 +15,7 @@ A hash of the text would cry wolf: each run of Pint would mark half the book. So
 
 ```codebook
 show: engine/project.js#fingerprint
-focus: 'comment'
+focus: isComment(node)
 focus: node.childCount === 0
 focus: part !== ','
 ```

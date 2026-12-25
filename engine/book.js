@@ -417,7 +417,7 @@ export function gaps(book, count = 15) {
   const users = new Map()
   for (const symbol of book.project.symbols) if (!symbol.file.isTest) for (const target of symbol.uses.keys()) users.set(target, (users.get(target) ?? 0) + 1)
   return book.project.symbols
-    .filter((symbol) => !symbol.file.isTest && !shown.has(symbol) && symbol.node.childForFieldName('body') && !symbol.fields?.size)
+    .filter((symbol) => !symbol.file.isTest && !shown.has(symbol) && symbol.body && !symbol.fields?.size)
     .map((symbol) => ({ symbol, lines: symbol.end - symbol.start + 1, users: users.get(symbol) ?? 0 }))
     .sort((a, b) => b.lines + b.users * 5 - a.lines - a.users * 5)
     .slice(0, count)

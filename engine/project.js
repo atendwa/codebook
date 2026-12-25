@@ -51,7 +51,8 @@ export async function readProject(root, sources = ['.'], exclude = []) {
   for (const file of parsed) {
     const loaded = await grammar(file.language)
     parser.setLanguage(loaded)
-    file.tree = parser.parse(file.text)
+    file.tree = parser.parse(file.language.forParser?.(file.text) ?? file.text)
+    file.tree.textCallback = (index) => file.text.slice(index)
     file.language.prepare?.(file)
     file.imports = file.language.imports?.(file, project)
     for (const found of file.language.symbols(file)) {
@@ -75,25 +76,28 @@ function describe(symbol) {
   const { node, file } = symbol
   const comments = []
   let before = node.previousNamedSibling
-  while (before?.type === 'comment' && file.text.slice(before.endIndex, (comments[0] ?? node).startIndex).split('\n').length === 2 && isAlone(before, file)) {
+  while (isComment(before) && file.text.slice(before.endIndex, (comments[0] ?? node).startIndex).split('\n').length === 2 && isAlone(before, file)) {
     comments.unshift(before)
     before = before.previousNamedSibling
   }
-  const body = node.childForFieldName('body')
+  symbol.body ??= node.childForFieldName('body')
+  const { body } = symbol
   symbol.name = symbol.nameNode ?? node.childForFieldName('name') ?? node.namedChildren.find((child) => child.childForFieldName('name')?.text === symbol.id)?.childForFieldName('name')
   symbol.start = lineOf(file.text, (comments[0] ?? node).startIndex)
   symbol.line = lineOf(file.text, symbol.name?.startIndex ?? node.startIndex)
   symbol.end = lineOf(file.text, node.endIndex)
-  symbol.signature = (body ? file.text.slice(node.startIndex, body.startIndex) : node.text.split('\n')[0]).replace(/\s+/g, ' ').trim()
+  symbol.signature = (body ? file.text.slice(node.startIndex, body.startIndex) : node.text.split('\n')[0]).replace(/^(@\w+(\([^)]*\))?\s+)+/, '').replace(/\s+/g, ' ').trim()
   symbol.doc = comments
-    .map((comment) => comment.text.replace(/^\/\*\*?|\*\/$|^\/\//g, ''))
+    .map((comment) => comment.text.replace(/^\/\*\*?|\*\/$|^\/\/\/?/g, ''))
     .join('\n')
     .split('\n')
-    .map((line) => line.replace(/^\s*\*?\s?/, '').trim())
+    .map((line) => line.replace(/^\s*(\*|\/\/\/)?\s?/, '').trim())
     .filter((line) => line && !line.startsWith('@'))
     .join(' ')
 }
 
+// Each grammar has its own names for them: comment, block_comment, documentation_comment.
+const isComment = (node) => /comment$/.test(node?.type ?? '')
 const isAlone = (comment, file) => /(^|\n)[ \t]*$/.test(file.text.slice(0, comment.startIndex))
 
 function link(file, project) {
@@ -127,7 +131,7 @@ export function fingerprint(file, symbol) {
   if (!file.tree) return digest(file.text.split('\n').map((line) => line.trimEnd()).filter(Boolean).join('\n'))
   const parts = []
   const collect = (node) => {
-    if (node.type === 'comment') return
+    if (isComment(node)) return
     if (node.childCount === 0) {
       if (node.isNamed || node.text.trim()) parts.push(node.text)
       return
