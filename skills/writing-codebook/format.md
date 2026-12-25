@@ -80,7 +80,7 @@ SendOrderToKitchen: Needs a queue worker. Without one, orders are paid and nobod
 ````
 
 `of` is one of `commands`, `schedule`, `jobs`, `observers`, `listeners`, `events`, `notifications`, `mail`, `middleware`, `policies`,
-`providers`, `models`, `resources` (Filament), `android` (services, receivers and screens in its manifest), `permissions` or `packages`. `only` is optional: one folder. Any other line is a name, as `facts`
+`providers`, `models`, `resources` (Filament), `android` (services, receivers and screens in its manifest, or in the `nativephp.json` of a plugin), `permissions` or `packages`. `only` is optional: one folder. Any other line is a name, as `facts`
 writes it, and your note. New jobs appear by themselves. A note about one that is gone is an error.
 
 ### Questions

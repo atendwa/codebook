@@ -29,6 +29,7 @@ export function inventoryOf(project, manifests) {
   const found = Object.fromEntries(Object.keys(sections).map((kind) => [kind, []]))
   for (const file of project.files.values()) {
     if (/(^|\/)AndroidManifest\.xml$/.test(file.name) && !/\/src\/(debug|profile|test|androidTest)\//.test(file.name)) readAndroid(file, project, found)
+    if (/(^|\/)nativephp\.json$/.test(file.name)) readPlugin(file, project, found)
     if (!file.tree || file.isTest || file.isSecret) continue
     if (file.name.endsWith('.go')) {
       const main = file.symbols.find((symbol) => symbol.id === 'main')
@@ -139,16 +140,35 @@ function readAndroid(file, project, found) {
     const full = settings.match(/android:name="([^"]+)"/)?.[1]
     if (!full) continue
     const line = file.text.slice(0, index).split('\n').length
-    const name = full.split('.').at(-1)
     if (kind === 'uses-permission') {
-      if (!/tools:node="remove"/.test(settings)) found.permissions.push({ name, file, line, fact: settings.match(/maxSdkVersion="(\d+)"/) ? `up to Android API ${settings.match(/maxSdkVersion="(\d+)"/)[1]}` : '', about: '' })
+      if (!/tools:node="remove"/.test(settings)) found.permissions.push({ name: full.split('.').at(-1), file, line, fact: settings.match(/maxSdkVersion="(\d+)"/) ? `up to Android API ${settings.match(/maxSdkVersion="(\d+)"/)[1]}` : '', about: '' })
       continue
     }
-    const symbol = project.symbols.find((each) => each.id === name && /\.kt$/.test(each.file.name))
-    // A screen, or a widget that Android redraws: nobody needs to be told what that is.
-    const actions = [...inside.matchAll(/<action\b[^>]*android:name="([^"]+)"/g)].map(([, action]) => action.split('.').at(-1))
-    found.android.push({ name, symbol, file: symbol?.file ?? file, line: symbol ? undefined : line, fact: [kind, ...actions].join(', '), about: symbol?.doc ?? '', isPlain: kind === 'activity' || actions.join() === 'APPWIDGET_UPDATE' })
+    addStarted(kind, full, [...inside.matchAll(/<action\b[^>]*android:name="([^"]+)"/g)].map(([, action]) => action), file, line, project, found)
   }
+}
+
+// A plugin of NativePHP says the same in JSON, and the build writes it in the manifest.
+function readPlugin(file, project, found) {
+  let android
+  try {
+    android = JSON.parse(file.text).android ?? {}
+  } catch {
+    return
+  }
+  const lineOf = (name) => file.text.slice(0, file.text.indexOf(`"${name}"`)).split('\n').length
+  for (const name of android.permissions ?? []) found.permissions.push({ name: name.split('.').at(-1), file, line: lineOf(name), fact: '', about: '' })
+  for (const [kind, all] of Object.entries({ service: android.services, receiver: android.receivers, provider: android.providers, activity: android.activities })) {
+    for (const { name, intent_filters: filters = [] } of all ?? []) addStarted(kind, name, filters.flatMap(({ action }) => action ?? []), file, lineOf(name), project, found)
+  }
+}
+
+function addStarted(kind, full, wanted, file, line, project, found) {
+  const name = full.split('.').at(-1)
+  const actions = wanted.map((action) => action.split('.').at(-1))
+  const symbol = project.symbols.find((each) => each.id === name && /\.kt$/.test(each.file.name))
+  // A screen, or a widget that Android redraws: nobody needs to be told what that is.
+  found.android.push({ name, symbol, file: symbol?.file ?? file, line: symbol ? undefined : line, fact: [kind, ...actions].join(', '), about: symbol?.doc ?? '', isPlain: kind === 'activity' || actions.join() === 'APPWIDGET_UPDATE' })
 }
 
 const callText = (call) => `${call.childForFieldName('name').text}${call.childForFieldName('arguments').text}`.replace(/\s+/g, ' ')

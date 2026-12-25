@@ -368,10 +368,12 @@ test('an Android app: what the system starts, what it may do, and the packages o
   const { project } = await projectOf({
     'pubspec.yaml': 'name: shop\ndependencies:\n  flutter:\n    sdk: flutter\n  http: ^1.2.0\n',
     'android/app/src/main/AndroidManifest.xml': '<manifest>\n<!-- <uses-permission android:name="android.permission.CAMERA"/> -->\n<uses-permission android:name="android.permission.INTERNET"/>\n<application><service android:name=".Work" android:exported="false">\n<intent-filter><action android:name="android.net.VpnService"/></intent-filter></service></application></manifest>',
+    'packages/sms/nativephp.json': '{ "android": {\n"permissions": ["android.permission.READ_SMS"],\n"receivers": [{ "name": "shop.Incoming", "intent_filters": [{ "action": "android.provider.Telephony.SMS_RECEIVED" }] }] } }',
+    'packages/broken/nativephp.json': '{ not json',
     'android/app/src/main/kotlin/Work.kt': 'package shop\n\n/** Keeps working. */\nclass Work {\n}\n',
   })
   const found = inventoryOf(project, readManifests(project.root, ['.']))
-  assert.deepEqual(found.permissions.map(({ name, line }) => [name, line]), [['INTERNET', 3]])
-  assert.deepEqual(found.android.map(({ name, fact, about }) => [name, fact, about]), [['Work', 'service, VpnService', 'Keeps working.']])
+  assert.deepEqual(found.permissions.map(({ name, line }) => [name, line]), [['INTERNET', 3], ['READ_SMS', 2]])
+  assert.deepEqual(found.android.map(({ name, fact, about }) => [name, fact, about]), [['Work', 'service, VpnService', 'Keeps working.'], ['Incoming', 'receiver, SMS_RECEIVED', '']])
   assert.deepEqual(found.packages.map(({ name, fact }) => [name, fact]), [['http', '^1.2.0']])
 })
