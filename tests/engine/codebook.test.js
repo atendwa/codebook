@@ -295,3 +295,12 @@ test('reads the named form of a signature, and the timing around a group', async
   assert.deepEqual(found.commands.map(({ name, fact, about }) => [name, fact, about]), [['orders:close', '{--force}', 'Closes orders']])
   assert.deepEqual(found.schedule.map(({ name, fact, about }) => [name, fact, about]), [['Close', "dailyAt('01:15'), onOneServer(), weekdays()", 'Closes orders'], ['other', 'daily()', '']])
 })
+
+test('every page shows in the contents where the reader is', async () => {
+  const book = await sample().read()
+  for (const [name, html] of await renderBook(book)) {
+    if (!name.endsWith('.html')) continue
+    const list = String(html).split('class="nav-list"')[1].split('</nav>')[0]
+    assert.equal(list.match(/aria-current/g)?.length, 1, name)
+  }
+})

@@ -102,6 +102,7 @@ function page(book, name, title, main, { chapter, wide = false } = {}) {
     .join('')
   const hasCode = chapter?.scenes.some((scene) => scene.shown)
   const current = (file) => (name === file ? ' aria-current="page"' : '')
+  const isFile = name.startsWith('code/')
   const html = `<!doctype html>
 <html lang="en" data-color="${colorOf(book)}">
 <head>
@@ -118,8 +119,8 @@ ${icons}
 <header class="bar"><button data-nav aria-controls="nav" aria-label="Show or hide the contents" title="Show or hide the contents">${icon('sidebar')}</button><a class="book-title" href="${TOP}index.html"${current('index.html')}>${esc(book.title)}</a>${book.alone ? '' : `<a class="all-books" href="${TOP}../index.html">All books</a>`}${hasCode ? `<div class="layout" role="group" aria-label="Where the code is"><button data-layout="side" aria-label="Code beside the text" title="Code beside the text">${icon('side')}</button><button data-layout="stacked" aria-label="Code under the text" title="Code under the text">${icon('stacked')}</button></div>` : ''}<button class="narrow" data-search aria-label="Search">${icon('search')}</button><button data-theme aria-label="Switch between light and dark">${icon('sun')}${icon('moon')}</button></header>
 <nav id="nav" popover aria-label="Contents">
 <div class="nav-top"><button class="search-button" data-search>${icon('search')}<span>Search</span><kbd>/</kbd></button></div>
-<div class="nav-list">${nav}
-<ul class="nav-more">${hasFacts(book) ? `<li><a href="${TOP}facts.html"${current('facts.html')}>At a glance</a></li>` : ''}${questionCount(book) ? `<li><a href="${TOP}quiz.html"${current('quiz.html')}>Test yourself</a></li>` : ''}${book.ideas.size ? `<li><a href="${TOP}ideas.html"${current('ideas.html')}>Ideas</a></li>` : ''}<li><a href="${TOP}code.html"${current('code.html')}>The code</a></li></ul></div>
+<div class="nav-list"><ul class="nav-first"><li><a href="${TOP}index.html"${name === 'print.html' ? ' aria-current="true"' : current('index.html')}>Overview</a></li></ul>${nav}
+<ul class="nav-more">${hasFacts(book) ? `<li><a href="${TOP}facts.html"${current('facts.html')}>At a glance</a></li>` : ''}${questionCount(book) ? `<li><a href="${TOP}quiz.html"${current('quiz.html')}>Test yourself</a></li>` : ''}${book.ideas.size ? `<li><a href="${TOP}ideas.html"${current('ideas.html')}>Ideas</a></li>` : ''}<li><a href="${TOP}code.html"${current('code.html')}>The code</a>${isFile ? `<ul class="nav-here"><li><a href="#main" aria-current="page">${esc(path.basename(title)).replaceAll('.', '<wbr>.')}</a></li></ul>` : ''}</li></ul></div>
 </nav>
 <script>${partsScript}</script>
 <main id="main"${wide ? ' class="home"' : chapter || name === 'facts.html' ? ' class="doc"' : ''}>${main}</main>
@@ -408,7 +409,7 @@ async function fileHtml(file, explained) {
   for (const symbol of file.symbols) if (!anchors.get(symbol.line)?.includes(symbol.id)) anchors.set(symbol.line, [...(anchors.get(symbol.line) ?? []), symbol.id])
   const chapters = new Set([file, ...file.symbols].flatMap((each) => explained.get(each) ?? []))
   const body = lines.map((line, index) => (anchors.get(index + 1) ?? []).map((id) => `<span class="anchor" id="${esc(id)}"></span>`).join('') + lineTag(line, index + 1, { id: true })).join('')
-  return `<header class="opening file-opening"><p class="part"><a href="${TOP}code.html#${esc(file.folder)}">${esc(file.folder)}</a></p><h1>${esc(path.basename(file.name))}</h1>${chapters.size ? `<p class="before">Explained in ${chapterLinks(chapters)}</p>` : ''}</header><figure class="pane whole-file"><figcaption><span>${plural(lines.length, 'line')}</span>${editorButton(file, 1)}</figcaption><pre tabindex="0" aria-label="${esc(file.name)}"><code>${body}</code></pre></figure>`
+  return `<header class="opening file-opening"><p class="part"><a href="${TOP}code.html">The code</a> / <a href="${TOP}code.html#${esc(file.folder)}">${esc(file.folder)}</a></p><h1>${esc(path.basename(file.name))}</h1><p class="summary">A file from the project itself, not a chapter of the book.</p>${chapters.size ? `<p class="before">Explained in ${chapterLinks(chapters)}</p>` : ''}</header><figure class="pane whole-file"><figcaption><span>${plural(lines.length, 'line')}</span>${editorButton(file, 1)}</figcaption><pre tabindex="0" aria-label="${esc(file.name)}"><code>${body}</code></pre></figure>`
 }
 
 const coverHtml = (book) => `<span class="cover"><small>${book.mode === 'documentation' ? 'Documentation' : 'Learn'}</small><b>${esc(book.title)}</b></span>`
