@@ -240,7 +240,7 @@ tbody tr:hover { background: linear-gradient(90deg, var(--accent-tint), transpar
 .pane > pre { flex: 1; min-height: 0; max-height: 34rem; overflow: auto; overscroll-behavior: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; padding: 4px 0 16px }
 .pane code { display: block; font-size: 14px; line-height: 1.65 }
 .line { --gutter: 56px; position: relative; display: block; white-space: pre-wrap; overflow-wrap: anywhere; padding: 0 16px 0 calc(var(--gutter) + (var(--i) + 2) * 1ch); text-indent: -2ch; transition: opacity .25s }
-.line i { position: absolute; left: 0; width: 40px; text-indent: 0; text-align: right; font-style: normal; font-size: 12px; line-height: 23px; color: var(--ink-3); user-select: none }
+.line i { white-space: nowrap; position: absolute; left: 0; width: 40px; text-indent: 0; text-align: right; font-style: normal; font-size: 12px; line-height: 23px; color: var(--ink-3); user-select: none }
 .marked i { color: var(--ink-2) }
 .has-focus .line:not(.marked) { opacity: .62 }
 .has-focus:is(:hover, :focus-within) .line { opacity: 1 }

@@ -393,3 +393,10 @@ test('an Android app: what the system starts, what it may do, and the packages o
   assert.deepEqual(found.android.map(({ name, fact, about }) => [name, fact, about]), [['Work', 'service, VpnService', 'Keeps working.'], ['Incoming', 'receiver, SMS_RECEIVED', '']])
   assert.deepEqual(found.packages.map(({ name, fact }) => [name, fact]), [['http', '^1.2.0']])
 })
+
+test('check says when nobody keeps the code that chapters were written about', () => {
+  const { root } = sample()
+  rmSync(path.join(root, '.codebook/lock.json'), { force: true })
+  const run = (command) => execFileSync(process.execPath, ['build/codebook.mjs', command, path.join(root, '.codebook')], { stdio: ['ignore', 'pipe', 'ignore'] }).toString()
+  assert.match(run('check'), /look at {2}lock\.json: is missing/)
+})

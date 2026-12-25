@@ -84,6 +84,7 @@ async function check(name) {
       const { deadLinks, renderBook } = await import('./render.js')
       for (const { page, href } of deadLinks(await renderBook(book))) book.problems.push({ level: 'error', where: page.replace(/\.html$/, ''), text: href ? `has a link to "${href}", which does not exist` : 'has a link without an address' })
     }
+    if (!fs.existsSync(path.join(folder, 'lock.json'))) book.problems.push({ level: 'warning', where: 'lock.json', text: 'is missing, so nobody will notice when the code changes. Run "codebook build" and commit it' })
     print(book)
     if (book.problems.some((problem) => problem.level === 'error' || problem.level === 'changed')) process.exitCode = 1
   }
