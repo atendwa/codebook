@@ -10,6 +10,7 @@ const copies = {
   [`${parser}/wasm/tree-sitter.js`]: 'build/parser/tree-sitter.cjs',
   [`${parser}/wasm/tree-sitter.wasm`]: 'build/parser/tree-sitter.wasm',
   [`${parser}/wasm/tree-sitter-go.wasm`]: 'build/parser/tree-sitter-go.wasm',
+  [`${parser}/wasm/tree-sitter-javascript.wasm`]: 'build/parser/tree-sitter-javascript.wasm',
   [`${parser}/wasm/tree-sitter-php.wasm`]: 'build/parser/tree-sitter-php.wasm',
   [`${parser}/LICENSE`]: 'build/parser/LICENSE',
   [font('jost', 'normal')]: 'assets/text.woff2',

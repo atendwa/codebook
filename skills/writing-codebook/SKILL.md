@@ -1,85 +1,73 @@
 ---
 name: writing-codebook
-description: Write or update a Codebook, the book of a project in .codebook that is checked against its code. Two modes - documentation (short, lets somebody new or somebody coming back find their way in the project, with what runs by itself, the traps and where to continue) and learn (in depth, teaches a language or a concept from the code). Use when asked to document a project, for a handover, onboarding guide, codebook or workbook, to write or update a chapter, to turn notes into chapters, to teach a concept from the code, to write quiz questions about a project, or after the code of a chapter changed.
+description: Writes and updates a Codebook, a project's book in .codebook that is checked against its code. Use to document a project, for onboarding or a handover, to teach a language or concept from the code, to add chapters or quiz questions, to turn notes into chapters, or when `codebook check` reports chapters to reread.
 ---
 
 # Writing a Codebook
 
-A book is the folder `.codebook/` in a project: `book.json` and one Markdown file for each chapter. A program checks it against the
-code and shows it as a website. Read [format.md](format.md) first.
+`.codebook/` holds `book.json` and a Markdown file for each chapter. A program puts the real code in, checks every name, and makes a
+website. **It supplies the facts, you supply what code cannot say:** what a thing is for, why, what hurts, where to start. So never type
+project code, signatures, line numbers, lists of classes or "called by" into a chapter. Name the symbol.
 
-**Programs supply facts, you supply explanations.** Never type code from the project, a signature, a line number, a list of classes or
-"this is called by" into a chapter. Name the symbol or the kind of thing, and the build puts in what is really there.
+## Read only what you need
 
-## Choose the mode first
-
-| | `documentation` | `learn` |
-|---|---|---|
-| The reader | Can already program. Is new to the project, or comes back to it after months | Somebody who wants to understand a language, a concept or one part deeply |
-| The question | Where do I start, what can hurt me, where is what? | How does this work, and why? |
-| Depth | A summary. The code is where the reader goes next | As deep as the subject needs |
-| Size | 6 to 10 chapters, each read in about 3 minutes | 10 to 20 chapters, each about one idea |
-| Instructions | [documentation.md](documentation.md) | [learn.md](learn.md) |
-
-Both are documentation. `learn` only goes deeper. Take `documentation` unless somebody says what they want to learn. If you cannot tell,
-ask that one question. Put the mode in `book.json`, then read **only** the file of that mode and follow it.
-
-## The commands
-
-In a Laravel project with the package `atendwa/codebook` it is `php artisan codebook ...`. Anywhere else it is `codebook ...`, from the
-owner's Codebook project.
-
-| Command | Gives |
+| Task | Read |
 |---|---|
-| `facts` | Every command, scheduled task, job, observer, listener, package and more, with where it is. **Start here** |
-| `gaps` | Large or much used code that no chapter shows |
-| `check` | What is not true any more, and in documentation, what is not mentioned |
-| `build` | The pages. In Laravel they are at `/dev/codebook` |
-| `confirm chapter-name` | Says you read this chapter again and it is right |
+| New book, or a chapter of another kind | [format.md](format.md), then the file of the mode |
+| Mode `documentation`: find your way in a project | [documentation.md](documentation.md) |
+| Mode `learn`: understand a language or a design in depth | [learn.md](learn.md) |
+| Update a chapter, turn a note into one | This page, and the chapter |
 
-## Start a book
+Take `documentation` unless somebody says what they want to learn.
 
-1. Run `facts`, in each repository when there are several. Read the README, the notes in `.codebook/notes`, the entry points and `git log`.
-2. Propose the parts and chapters, one line each, and **wait for approval**.
-3. Write `book.json` and the first two chapters. Run `check`, and let the owner read them before you write the rest.
+Commands are `php artisan codebook …` in Laravel with the package, `codebook …` elsewhere:
+`facts` (everything that exists, with places), `check` (what is not true or not mentioned), `gaps` (much used code that no chapter
+shows), `confirm <chapter>`, `build`.
 
-Ask the owner what only they know, all questions in one message: what breaks, what is half finished, what they would do differently,
-who to call. Do not ask what the code can tell you.
+## A new book
 
-## Turn notes into chapters
+1. **Look, cheaply.** `facts`, README, `git log --oneline -20`, `.codebook/notes`. Then the entry points, and the one path that matters most,
+   from start to end. Search for names instead of reading folders. Do not read what `facts` already told you.
+2. **Plan.** Parts and chapters, one line each. Show the plan if the owner is there to answer, with one message of questions that only
+   they can answer: what breaks, what is half done, what they would do differently.
+3. **Write** `book.json` and all chapters, then `check` once. It names every mistake together.
+4. **Verify** (below), look at the pages, report.
 
-`check` lists the notes that wait. The note gives the reasons, the code gives the truth. When they disagree, ask. Most notes become a
-paragraph in a chapter that exists, not a new chapter. Then put `chapter: its-name` at the top of the note so that it stops waiting.
+## Verify: this decides whether the book is worth having
 
-## Bring chapters up to date
+A chapter that is wrong costs more than one that is missing. `check` proves that names exist, not that sentences are true. So go through
+your text and find every claim about behaviour: times, limits, "only", "never", "always", what happens on failure, who may do what,
+which programs it needs. Look each one up in the code, several in one search. Correct it, or take it out. The usual sources of
+mistakes are your memory, a note, a README and a name that promises more than the code does.
 
-1. `check` lists what changed, and the page itself shows the old and the new code.
-2. Read the new code **and** the whole chapter. Correct the text, or see that it still holds.
-3. Only then `confirm` it. Confirming without reading makes the book lie, which is worse than having none.
+**Run every command** you tell the reader to run, on a copy when it changes something. If you could not, say so to the owner, not in the
+book.
 
-## Ask questions
+## Update
 
-A few at the end of a chapter. Together they are the test in "Test yourself". Ask what somebody needs in order to **change** the code
-safely:
+1. `check` lists `reread` chapters. Look at the new code, and read the whole chapter: the sentence that is now wrong may be elsewhere.
+2. Correct it, or see that it still holds. Only then `confirm`. Confirming unread makes the book lie.
+3. A note: the code decides what is true, the note says why. It usually becomes a paragraph in an existing chapter. Then add
+   `chapter: its-name` to the top of the note.
 
-- **Where**: "You want to change how a report is signed. Which class is it?" Answer with code names.
-- **What**: show a function and ask what it does.
-- **What happens when**: "The same report arrives twice. What happens?"
-
-Every wrong answer must be believable, as long as the others, and wrong beyond doubt. Take them from real neighbours in the code or from
-what a newcomer would assume. No numbers and no trivia. The chapter must hold the answer.
-
-## How to write, in both modes
+## Style
 
 - What it is for, before how it works. One idea in each paragraph. Short sentences, plain English.
-- Explain **why**, and what was given up. The code already says what.
-- Never guess a reason. If the code, its history and the notes do not say, write that it is not known, or ask.
-- Let `focus` mark only the lines you talk about. When everything is marked, nothing is.
-- Never write secrets, `.env` values, real addresses or personal data. Name the setting, and say who can give the value.
+- **Every sentence must change what the reader does or understands.** Delete introductions, summaries of what comes, praise ("robust",
+  "powerful"), and anything the code beside it says already.
+- Be exact: "after 24 hours or 50 MB", not "after some time".
+- Give the reason and what was given up. If nobody knows it, say "not known".
+- `focus` marks only the lines you talk about.
+- Do not name people. Where the reader needs somebody: "ask one of the seniors".
+- No secrets, `.env` values, real addresses or personal data. The book is committed.
 
-## Before you say it is done
+## Questions
 
-- `check` ends with no `wrong` and no `reread`, and you dealt with each `look at` or can say why it may stay.
-- You opened the pages and looked at them.
-- Every claim about the code was checked against the code, not against a note or your memory.
-- You told the owner what you could not find out.
+One or two in a chapter, where a wrong idea does harm. Ask what somebody must know to **change** the code: where a thing is done, or what
+happens when. The chapter holds the answer. Wrong answers are believable, equally long, and wrong beyond doubt: take real neighbours in the
+code or what a newcomer would assume. No numbers, no trivia.
+
+## Done
+
+`check` shows no `wrong` or `reread`, and each `look at` is dealt with. You opened the pages, wide and narrow. Tell the owner what you
+could not find out, and anything surprising that you found in their code.

@@ -14,6 +14,8 @@ const illustrated = /^(go|php|js|ts|jsx|tsx|vue|py|python|dart|kotlin|javascript
 const icon = (name) => `<svg class="icon icon-${name}" aria-hidden="true"><use href="#i-${name}"/></svg>`
 // Inside every page, because a browser does not load a separate file of icons when the book is opened from a folder.
 const icons = fs.readFileSync(path.join(tool, 'assets/icons.svg'), 'utf8').trim()
+const asideIcons = { try: 'try', why: 'idea', careful: 'alert', security: 'shield' }
+const colorOf = (book) => book.color ?? (book.mode === 'documentation' ? 'blue' : 'iris')
 const plural = (count, one, many = `${one}s`) => `${count} ${count === 1 ? one : many}`
 
 // Writes only what differs and removes pages that no longer exist.
@@ -101,7 +103,7 @@ function page(book, name, title, main, { chapter, wide = false } = {}) {
   const hasCode = chapter?.scenes.some((scene) => scene.shown)
   const current = (file) => (name === file ? ' aria-current="page"' : '')
   const html = `<!doctype html>
-<html lang="en">
+<html lang="en" data-color="${colorOf(book)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -137,7 +139,7 @@ async function chapterHtml(book, chapter) {
   chapter.headings = []
   const changed = [...chapter.shown].filter(([, shown]) => shown.isChanged)
   const before = chapter.before.map((each) => `<a href="${TOP}${each.slug}.html">${esc(each.title)}</a>`)
-  let html = `<article><header class="opening"><p class="part">${esc(chapter.part)}</p><h1>${esc(chapter.title)}</h1><p class="summary">${esc(chapter.summary)}</p>`
+  let html = `<article><header class="opening"><p class="part">${esc(chapter.part)} <span>${book.chapters.indexOf(chapter) + 1} of ${book.chapters.length}</span></p><h1>${esc(chapter.title)}</h1><p class="summary">${esc(chapter.summary)}</p>`
   if (before.length) html += `<p class="before">Read first: ${before.join(', ')}</p>`
   if (changed.length) html += `<p class="notice">${icon('alert')}<span>The code changed since this was written, so the text may be wrong about ${changed.map(([, { file, symbol }]) => `<code>${esc(symbol?.id ?? path.basename(file.name))}</code>`).join(', ')}.</span></p>`
   html += '</header>'
@@ -249,7 +251,7 @@ async function proseHtml(book, chapter, tokens) {
         const end = tokens.findIndex((each, at) => at > index && each.type === 'blockquote_close' && each.level === token.level)
         tokens[end].tag = 'aside'
         const exercise = name === 'try' ? `<label class="done"><input type="checkbox" data-exercise="${esc(chapter.slug)}:${chapter.exercises = (chapter.exercises ?? 0) + 1}">Done</label>` : ''
-        html += `<aside class="aside ${['try', 'careful', 'security', 'why'].includes(name) ? name : 'compare'}"><p class="aside-title">${esc(asideTitle(name))}${exercise}</p>`
+        html += `<aside class="aside ${['try', 'careful', 'security', 'why'].includes(name) ? name : 'compare'}"><p class="aside-title"><span>${icon(asideIcons[name] ?? 'compare')}${esc(asideTitle(name))}</span>${exercise}</p>`
         const rest = inline.children.findIndex((each) => each.type === 'softbreak')
         inline.children = rest === -1 ? [] : inline.children.slice(rest + 1)
         continue
@@ -371,11 +373,11 @@ const badge = (chapter) => ([...chapter.shown.values()].some((shown) => shown.is
 function homeHtml(book) {
   const parts = book.parts.map((part) => {
     const chapters = book.chapters.filter((chapter) => part.chapters.includes(chapter.slug))
-    return `<section class="contents"><h2>${esc(part.title)}</h2><ul>${chapters.map((chapter) => `<li><a href="${TOP}${chapter.slug}.html" data-chapter="${chapter.slug}"><span class="entry"><b>${esc(chapter.title)}<span class="badge new" hidden></span>${badge(chapter)}</b><span>${esc(chapter.summary)}</span></span><span class="read-mark">Read</span></a></li>`).join('')}</ul></section>`
+    return `<section class="contents"><h2>${esc(part.title)}</h2><ul>${chapters.map((chapter) => `<li><a href="${TOP}${chapter.slug}.html" data-chapter="${chapter.slug}"><span class="number"><span>${book.chapters.indexOf(chapter) + 1}</span>${icon('check')}</span><span class="entry"><b>${esc(chapter.title)}<span class="badge new" hidden></span>${badge(chapter)}</b><span>${esc(chapter.summary)}</span></span><span class="read-mark">Read</span></a></li>`).join('')}</ul></section>`
   })
   const first = book.chapters[0]
-  return `<header class="opening"><h1>${esc(book.title)}</h1><p class="summary">${esc(book.summary ?? '')}</p>
-<div class="start"><a class="button" data-continue href="${TOP}${first ? first.slug : 'code'}.html">Start reading</a><span data-progress>${plural(book.chapters.length, 'chapter')}</span></div>${questionCount(book) ? `<p class="before"><a href="${TOP}quiz.html">Test yourself</a> <span data-result>with ${plural(questionCount(book), 'question')} about the whole book</span></p>` : ''}</header>${parts.join('')}
+  return `<header class="opening hero"><h1>${esc(book.title)}</h1><p class="summary">${esc(book.summary ?? '')}</p>
+<div class="start"><a class="button" data-continue href="${TOP}${first ? first.slug : 'code'}.html">Start reading</a><span data-progress>${plural(book.chapters.length, 'chapter')}</span></div>${questionCount(book) ? `<p class="before"><a href="${TOP}quiz.html">Test yourself</a> <span data-result>with ${plural(questionCount(book), 'question')} about the whole book</span></p>` : ''}<div class="meter"><i data-meter></i></div></header>${parts.join('')}
 <p class="home-end"><a href="${TOP}print.html">Print the whole book</a></p>`
 }
 
@@ -409,12 +411,14 @@ async function fileHtml(file, explained) {
   return `<header class="opening file-opening"><p class="part"><a href="${TOP}code.html#${esc(file.folder)}">${esc(file.folder)}</a></p><h1>${esc(path.basename(file.name))}</h1>${chapters.size ? `<p class="before">Explained in ${chapterLinks(chapters)}</p>` : ''}</header><figure class="pane whole-file"><figcaption><span>${plural(lines.length, 'line')}</span>${editorButton(file, 1)}</figcaption><pre tabindex="0" aria-label="${esc(file.name)}"><code>${body}</code></pre></figure>`
 }
 
+const coverHtml = (book) => `<span class="cover"><small>${book.mode === 'documentation' ? 'Documentation' : 'Learn'}</small><b>${esc(book.title)}</b></span>`
+
 export function shelfHtml(books) {
   const cards = books.map((book) => {
     const errors = book.problems.filter((problem) => problem.level === 'error')
-    if (errors.length) return `<li class="book broken"><div><b>${esc(book.title)}</b><p>${icon('alert')}Not built: ${plural(errors.length, 'thing')} in it ${errors.length === 1 ? 'is' : 'are'} not true any more.</p>${problemList(errors)}</div></li>`
+    if (errors.length) return `<li class="book broken" data-color="${colorOf(book)}"><div>${coverHtml(book)}<p>${icon('alert')}Not built: ${plural(errors.length, 'thing')} in it ${errors.length === 1 ? 'is' : 'are'} not true any more.</p>${problemList(errors)}</div></li>`
     const changed = book.chapters.filter((chapter) => [...chapter.shown.values()].some((shown) => shown.isChanged)).length
-    return `<li class="book"><a href="${book.slug}/index.html"><b>${esc(book.title)}</b><p>${esc(book.summary ?? '')}</p><p class="book-facts"><span data-book="${book.slug}" data-chapters="${book.chapters.length}">${plural(book.chapters.length, 'chapter')}</span>${changed ? `<span class="badge changed">${plural(changed, 'chapter')} to reread</span>` : ''}</p></a></li>`
+    return `<li class="book" data-color="${colorOf(book)}"><a href="${book.slug}/index.html">${coverHtml(book)}<div class="meter"><i></i></div><p>${esc(book.summary ?? '')}</p><p class="book-facts"><span data-book="${book.slug}" data-chapters="${book.chapters.length}">${plural(book.chapters.length, 'chapter')}</span>${changed ? `<span class="badge changed">${plural(changed, 'chapter')} to reread</span>` : ''}</p></a></li>`
   })
   const list = books.length ? `<ul class="shelf">${cards.join('')}</ul>` : '<p class="empty">No books yet. In a project, ask your agent to use the skill <code>writing-codebook</code>, then run <code>codebook add</code> there.</p>'
   return simplePage('Codebook', `<header class="opening"><h1>Your books</h1><p class="summary">Each one explains a project with its own code.</p></header>${list}`)

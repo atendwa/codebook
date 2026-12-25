@@ -1,5 +1,6 @@
 #!/usr/bin/env -S node --disable-warning=ExperimentalWarning
 import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gaps, readBook, saveLock, slugOf } from './book.js'
@@ -18,11 +19,12 @@ const usage = `codebook: turn a codebase into a book
   codebook facts [project]          list its commands, jobs, observers, packages and so on. Needs no book
   codebook add [project]            put a project's .codebook on your shelf
   codebook site <book> <folder>     write one book as a website of its own
+  codebook skills [--force]         copy the skills to ~/.claude/skills, so that Claude Code has them in every project
 
 [book] is a name on the shelf or a folder. Without it: the .codebook here, or else every book on the shelf.`
 
 const [command, ...rest] = process.argv.slice(2)
-const commands = { serve, build, check, confirm, gaps: listGaps, facts, add, site }
+const commands = { serve, build, check, confirm, gaps: listGaps, facts, add, site, skills }
 try {
   if (command && !Object.hasOwn(commands, command) && !/^(help|--help|-h)$/.test(command)) throw new Error(`there is no command "${command}"\n\n${usage}`)
   if (Object.hasOwn(commands, command ?? '')) await commands[command](...rest)
@@ -103,6 +105,31 @@ async function listGaps(name) {
     console.log(`\n${book.title}: code that no chapter shows. Suggestions, not a target.\n`)
     for (const { symbol, lines, users } of gaps(book)) console.log(`${String(lines).padStart(5)} lines ${String(users).padStart(3)} users  ${symbol.file.name}#${symbol.id}`)
   }
+}
+
+// Never over something that differs without being told to: it may hold the owner's own changes.
+function skills(option) {
+  const target = path.join(process.env.CLAUDE_CONFIG_DIR ?? path.join(os.homedir(), '.claude'), 'skills')
+  const source = path.join(tool, 'skills')
+  for (const name of fs.readdirSync(source)) {
+    const [from, to] = [path.join(source, name), path.join(target, name)]
+    const old = fs.lstatSync(to, { throwIfNoEntry: false })
+    if (old && fs.existsSync(to) && fs.realpathSync(to) === fs.realpathSync(from)) console.log(`${name}: linked to this folder already`)
+    else if (old && isSame(from, to)) console.log(`${name}: up to date`)
+    else if (old && option !== '--force') {
+      console.log(`${name}: ${to} is different. Replace it with: codebook skills --force`)
+      process.exitCode = 1
+    } else {
+      fs.rmSync(to, { recursive: true, force: true })
+      fs.cpSync(from, to, { recursive: true })
+      console.log(`${name}: copied to ${to}`)
+    }
+  }
+}
+
+function isSame(from, to) {
+  const read = (folder) => (fs.existsSync(folder) && fs.statSync(folder).isDirectory() ? fs.readdirSync(folder, { recursive: true }).sort().map((name) => [name, fs.statSync(path.join(folder, name)).isFile() ? fs.readFileSync(path.join(folder, name), 'utf8') : '']) : null)
+  return JSON.stringify(read(from)) === JSON.stringify(read(to))
 }
 
 function add(project = '.') {

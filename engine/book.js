@@ -7,6 +7,7 @@ import { inventoryOf, readManifests, sections } from './inventory.js'
 import { digest, findPlaces, fingerprint, looksSecret, readProject } from './project.js'
 
 const modes = ['learn', 'documentation']
+const colors = ['iris', 'blue', 'teal', 'rose', 'amber']
 const kinds = ['introduction', 'concept', 'feature', 'reference', 'decision']
 const asideNames = { try: 'Try it', why: 'Why', careful: 'Careful', security: 'Security' }
 const languageNames = { laravel: 'Laravel', php: 'PHP', go: 'Go', javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python', vue: 'Vue', react: 'React', dart: 'Dart', flutter: 'Flutter', kotlin: 'Kotlin' }
@@ -23,6 +24,7 @@ export async function readBook(folder) {
   try {
     Object.assign(book, JSON.parse(fs.readFileSync(path.join(folder, 'book.json'), 'utf8')))
     if (book.mode && !modes.includes(book.mode)) throw new Error(`the mode is "${book.mode}". Use ${modes.join(' or ')}`)
+    if (book.color && !colors.includes(book.color)) throw new Error(`the color is "${book.color}". Use ${colors.join(', ')}`)
     if (!/^[a-z0-9-]+$/.test(book.slug)) throw new Error(`the slug "${book.slug}" may only hold small letters, digits and hyphens`)
     book.root = book.root ? path.resolve(folder, book.root) : rootOf(folder)
     const itself = path.relative(book.root, folder).split(path.sep).join('/')

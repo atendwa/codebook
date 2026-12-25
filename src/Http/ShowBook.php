@@ -103,6 +103,14 @@ class ShowBook
             $body = str_replace('<html ', '<html data-served data-editor="' . e($address) . '" ', $body);
         }
 
+        $home = config('codebook.home');
+
+        if (is_string($home) && $home !== '') {
+            $body = (string) preg_replace('/<a class="book-title".*?<\/a>/s', '$0<a class="all-books" href="' . e($home) . '">All books</a>', $body, 1, $count);
+            // The page about what is wrong has no bar.
+            $body = $count === 1 ? $body : str_replace('<header class="opening">', '<header class="opening"><p class="part"><a href="' . e($home) . '">All books</a></p>', $body);
+        }
+
         return $warning === null ? $body : (string) preg_replace_callback('/<main[^>]*>/', static fn (array $main): string => "{$main[0]}<p class=\"stale\" role=\"status\">{$warning}</p>", $body, 1);
     }
 

@@ -35,4 +35,11 @@ return [
      * Where the project is on your own computer, when the app runs in a container.
      */
     'project_path' => env('CODEBOOK_PROJECT_PATH'),
+
+    /*
+     * For an app that shows the books of several projects: the folder for the pages, instead of storage/framework/cache/codebook,
+     * and the address of the link "All books".
+     */
+    'output' => null,
+    'home' => null,
 ];

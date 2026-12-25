@@ -12,8 +12,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 class CodebookCommand extends Command
 {
     protected $signature = 'codebook
-        {action=check : check, build, facts, gaps or confirm}
-        {chapter? : the chapter you read again, for confirm}';
+        {action=check : check, build, facts, gaps, confirm or skills}
+        {chapter? : the chapter you read again, for confirm}
+        {--force : replace skills that are different, for skills}';
 
     protected $description = 'Check the book of this project against its code, build it, or list what the documentation must mention';
 
@@ -23,13 +24,13 @@ class CodebookCommand extends Command
         $chapter = $this->argument('chapter');
         $book = $engine->book();
 
-        if (! in_array($action, ['check', 'build', 'facts', 'gaps', 'confirm'], true)) {
-            $this->components->error('Use check, build, facts, gaps or confirm.');
+        if (! in_array($action, ['check', 'build', 'facts', 'gaps', 'confirm', 'skills'], true)) {
+            $this->components->error('Use check, build, facts, gaps, confirm or skills.');
 
             return self::FAILURE;
         }
 
-        if ($book === null && $action !== 'facts') {
+        if ($book === null && ! in_array($action, ['facts', 'skills'], true)) {
             $this->components->error('There is no book in this project yet. Ask your agent to use the skill writing-codebook.');
 
             return self::FAILURE;
@@ -37,6 +38,7 @@ class CodebookCommand extends Command
 
         $arguments = match ($action) {
             'facts' => ['facts', base_path()],
+            'skills' => $this->option('force') === true ? ['skills', '--force'] : ['skills'],
             'build' => ['site', (string) $book, $engine->output()],
             'confirm' => ['confirm', (string) $book, is_string($chapter) ? $chapter : ''],
             default => [$action, (string) $book],

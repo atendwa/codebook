@@ -99,3 +99,17 @@ it('checks, builds and lists from the terminal', function (): void {
     File::replaceInFile('focus: SendOrderToKitchen::dispatch', 'focus: gone', $this->shop . '/.codebook/chapters/paying-an-order.md');
     $this->artisan('codebook check')->assertFailed()->expectsOutputToContain('points at "gone"');
 });
+
+it('can write the pages elsewhere and link back to an app with several books', function (): void {
+    $output = $this->shop . '-pages';
+    config(['codebook.output' => $output, 'codebook.home' => '/shelf']);
+    $page = $this->get('/dev/codebook/index.html');
+    File::put($this->shop . '/.codebook/chapters/paying-an-order.md', "---\ntitle: Paying\nsummary: One.\n---\n\n[Gone](app/Gone.php#Gone)\n");
+    $broken = $this->get('/dev/codebook/index.html');
+    $isThere = is_file($output . '/site/index.html');
+    File::deleteDirectory($output);
+
+    $page->assertOk()->assertSee('<a class="all-books" href="/shelf">All books</a>', false);
+    $broken->assertSee('is not shown')->assertSee('<p class="part"><a href="/shelf">All books</a></p>', false);
+    expect($isThere)->toBeTrue();
+});

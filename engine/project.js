@@ -39,7 +39,9 @@ export async function readProject(root, sources = ['.'], exclude = []) {
     const text = readText(path.join(root, name))
     if (text === null) continue
     const language = languages[path.extname(name)]
-    const file = { name, text, folder: path.posix.dirname(name), language: name.endsWith('.blade.php') ? undefined : language, symbols: [], uses: [] }
+    // Code that a program squeezed into long lines is not for reading.
+    const isReadable = !name.endsWith('.blade.php') && !/^.{2000}/m.test(text)
+    const file = { name, text, folder: path.posix.dirname(name), language: isReadable ? language : undefined, symbols: [], uses: [] }
     file.isTest = file.language?.isTest(name) ?? false
     file.isSecret = looksSecret(text)
     project.files.set(name, file)
@@ -97,24 +99,25 @@ const isAlone = (comment, file) => /(^|\n)[ \t]*$/.test(file.text.slice(0, comme
 function link(file, project) {
   const owners = file.symbols.filter((symbol) => project.byKey.get(symbol.key) === symbol).sort((a, b) => a.node.endIndex - a.node.startIndex - (b.node.endIndex - b.node.startIndex))
   const seen = new Set()
-  const add = (node, target, isCertain) => {
+  // The name in the code links to the first, and every one of them knows about this use.
+  const add = (node, targets, isCertain) => {
     if (seen.has(node.startIndex)) return
     seen.add(node.startIndex)
-    file.uses.push({ start: node.startIndex, end: node.endIndex, target, isCertain })
+    file.uses.push({ start: node.startIndex, end: node.endIndex, target: targets[0], isCertain })
     const owner = owners.find((symbol) => symbol.node.startIndex <= node.startIndex && node.endIndex <= symbol.node.endIndex)
-    if (owner && owner !== target) owner.uses.set(target, owner.uses.get(target) || isCertain)
+    for (const target of targets) if (owner && owner !== target) owner.uses.set(target, owner.uses.get(target) || isCertain)
   }
 
-  for (const symbol of file.symbols) if (symbol.name && project.byKey.get(symbol.key) === symbol) add(symbol.name, symbol, true)
+  for (const symbol of file.symbols) if (symbol.name && project.byKey.get(symbol.key) === symbol) add(symbol.name, [symbol], true)
   for (const use of file.language.uses(file, project)) {
     const certain = use.key && project.byKey.get(use.key)
-    if (certain) add(use.node, certain, true)
+    if (certain) add(use.node, [certain], true)
     if (!use.method) continue
     const possible = (project.methods.get(use.method) ?? []).filter(
       (symbol) => symbol.file.language === file.language && (!symbol.isPrivate || symbol.file.folder === file.folder) && (file.isTest || !symbol.file.isTest),
     )
     // With more than three candidates, naming them says nothing.
-    if (possible.length <= 3) possible.forEach((symbol) => add(use.node, symbol, false))
+    if (possible.length && possible.length <= 3) add(use.node, possible, false)
   }
   file.uses.sort((a, b) => a.start - b.start)
 }
@@ -139,7 +142,8 @@ export function fingerprint(file, symbol) {
 export async function findPlaces(project, pattern) {
   const places = []
   const reasons = []
-  for (const language of Object.values(languages)) {
+  const all = [...new Set(Object.values(languages))]
+  for (const language of all) {
     let query
     try {
       query = new Query(await grammar(language), pattern.startsWith('(') ? pattern : `(${pattern}) @it`)
@@ -153,7 +157,7 @@ export async function findPlaces(project, pattern) {
       for (const line of lines) places.push({ file, line, text: file.text.split('\n')[line - 1].trim() })
     }
   }
-  if (reasons.length === Object.keys(languages).length) throw new Error(reasons[0])
+  if (reasons.length === all.length) throw new Error(reasons[0])
   return places
 }
 
@@ -163,7 +167,9 @@ function listFiles(root, sources, exclude) {
     const folder = path.resolve(root, source)
     if (path.relative(root, folder).startsWith('..')) throw new Error(`source "${source}" is outside the project`)
     if (!fs.existsSync(folder)) throw new Error(`source "${source}" does not exist in ${root}`)
-    for (const name of filesIn(folder)) names.add(path.relative(root, path.join(folder, name)).split(path.sep).join('/'))
+    // One file, unless git ignores it.
+    const [from, wanted] = fs.statSync(folder).isDirectory() ? [folder] : [path.dirname(folder), path.basename(folder)]
+    for (const name of filesIn(from)) if (!wanted || name === wanted) names.add(path.relative(root, path.join(from, name)).split(path.sep).join('/'))
   }
   return [...names].filter((name) => !neverRead.test(name) && !exclude.some((pattern) => path.matchesGlob(name, pattern))).sort()
 }

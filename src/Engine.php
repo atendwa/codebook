@@ -40,7 +40,9 @@ class Engine
      */
     public function output(string $path = 'site'): string
     {
-        return storage_path("framework/cache/codebook/{$path}");
+        $chosen = config('codebook.output');
+
+        return (is_string($chosen) && $chosen !== '' ? $chosen : storage_path('framework/cache/codebook')) . "/{$path}";
     }
 
     /**

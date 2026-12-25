@@ -1,30 +1,20 @@
-# A book to learn from
+# Mode: learn
 
-The reader wants to understand, and has time. Depth is welcome, as long as each chapter is about one idea.
+The reader wants to understand and has time. Depth is welcome, one idea in each chapter. 10 to 20 chapters.
 
-## Plan
+**Plan.** What do they know already (`reader_knows`, whose asides compare), and what do they want to learn? Order: what the project is, the
+map, the ideas needed to read it, features from start to end, decisions. With `needs` and `teaches`, nothing is used before it is explained.
 
-- Find out what the reader knows already and what they want to learn. The first becomes `reader_knows`, and its asides compare.
-- Order: what the project is, the map, the ideas needed to read it, features from start to end, decisions.
-- Use `needs` and `teaches`, so that nothing is used before it is explained.
+**An idea** (`kind: concept`)
 
-## Teach an idea
-
-1. The need: what goes wrong without it.
-2. The clearest example in the project, not the most impressive, with `show` and `focus`. Use `kind: concept`.
+1. What goes wrong without it.
+2. The clearest example in the project, not the most impressive, with `show` and `focus`.
 3. The idea in one sentence, then what surprises people.
-4. The comparison with what the reader knows, **and where the comparison stops being true**.
-5. `finds:` to list every other place in the project that does it.
-6. An exercise.
+4. The comparison with what the reader knows, **and where it stops being true**.
+5. `finds:` lists every other place that does it.
 
-## Follow a feature
+**A feature.** Follow it to the end before you write. Then: what it is for, the path, the pieces that matter (at most six), why it is like
+this, and what else was considered.
 
-Read it from the entry point to the end before you write a word. Then one chapter: what it is for, the path, the pieces that matter, why
-it is like this and what else was considered. Up to six pieces of code.
-
-## Exercises
-
-A small change that shows the idea by breaking it. **Try every one yourself** on a copy, and write what really happened. One that
-surprises, such as a mistake that no test catches, is worth three that do not.
-
-End each chapter with two or three questions. `gaps` suggests code that no chapter shows. It is a suggestion, not a target.
+**Exercises** (`[!try]`). A small change that shows the idea by breaking it. Do each one yourself on a copy and write what really happened.
+One that surprises, such as a mistake that no test catches, is worth three that do not.

@@ -59,9 +59,20 @@
   const stateOf = (slug) => { try { return JSON.parse(saved(slug)) ?? {} } catch { return {} } }
   all('[data-book]').forEach((each) => {
     const count = Object.keys(stateOf(each.dataset.book).read ?? {}).length
-    if (count) each.textContent = `${Math.min(count, each.dataset.chapters)} of ${each.dataset.chapters} chapters read`
+    if (!count) return
+    each.textContent = `${Math.min(count, each.dataset.chapters)} of ${each.dataset.chapters} chapters read`
+    each.closest('.book').style.setProperty('--read', Math.min(1, count / each.dataset.chapters))
   })
   if (!book) return
+
+  // The highlighter and the path are drawn when they come into view. Without this script, or on paper, they are simply there.
+  const drawn = all('.pane.has-focus, .path')
+  all('.path li').forEach((step) => step.style.setProperty('--at', [...step.parentNode.children].indexOf(step)))
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    const watcher = new IntersectionObserver((seen) => seen.filter((each) => each.isIntersecting).forEach(({ target }) => { target.classList.remove('is-waiting'); watcher.unobserve(target) }), { rootMargin: '0px 0px -12% 0px' })
+    drawn.forEach((each) => { each.classList.add('is-waiting'); watcher.observe(each) })
+    addEventListener('beforeprint', () => drawn.forEach((each) => each.classList.remove('is-waiting')))
+  }
 
   // Progress. `known` holds every chapter there was at the first visit, so that a later one can be called new.
   const state = { read: {}, done: {}, ...stateOf(book.slug) }
@@ -99,6 +110,8 @@
     if (next) { start.textContent = `Continue with “${next.title}”`; start.href = `${next.slug}.html` } else start.textContent = 'Read it again'
     find('[data-progress]').textContent = `${readCount} of ${book.chapters.length} chapters read`
   }
+  const meter = find('[data-meter]')
+  if (meter) requestAnimationFrame(() => { meter.style.width = `${(readCount / book.chapters.length) * 100}%` })
   for (const box of all('[data-exercise]')) {
     box.checked = Boolean(state.done[box.dataset.exercise])
     box.addEventListener('change', () => { box.checked ? (state.done[box.dataset.exercise] = true) : delete state.done[box.dataset.exercise]; keep() })

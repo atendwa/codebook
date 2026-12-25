@@ -134,7 +134,7 @@ const unquoted = (text) => text.replace(/^(['"])([\s\S]*)\1$/, '$2').trim()
 // Composer, npm and Go. Only what the project asks for itself, without the tools for development.
 export function readManifests(root, sources) {
   const folders = new Set(['.'])
-  for (const source of sources) for (let at = path.posix.normalize(source); at !== '.' && !at.startsWith('..'); at = path.posix.dirname(at)) folders.add(at)
+  for (const source of sources) for (let at = path.posix.normalize(source); at !== '.' && !at.startsWith('..'); at = path.posix.dirname(at)) if (fs.statSync(path.join(root, at), { throwIfNoEntry: false })?.isDirectory()) folders.add(at)
   const read = (name) => {
     const file = path.join(root, name)
     return fs.lstatSync(file, { throwIfNoEntry: false })?.isFile() ? fs.readFileSync(file, 'utf8') : null

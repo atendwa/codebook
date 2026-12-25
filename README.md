@@ -12,7 +12,7 @@ Needs PHP 8.3, Laravel 12 or 13, and Node 22 or newer on your computer. No npm p
 
 ```bash
 composer require --dev atendwa/codebook
-php artisan vendor:publish --tag=codebook-skills     # puts the two skills in .claude/skills
+php artisan codebook skills                          # gives Claude Code the two skills, in every project
 ```
 
 Then ask your agent to document the project. It uses the skill `writing-codebook` and writes the book in `.codebook/`.
@@ -27,6 +27,7 @@ pages hold your source code.
 | `php artisan codebook build` | Makes the pages from the terminal |
 | `php artisan codebook gaps` | Suggests code that no chapter shows |
 | `php artisan codebook confirm <chapter>` | Says you read a chapter again and it is right |
+| `php artisan codebook skills` | Copies the skills to `~/.claude/skills`. After an update, `--force` replaces the old ones. To keep them in one project instead: `php artisan vendor:publish --tag=codebook-skills` |
 
 ### Settings
 
@@ -55,7 +56,7 @@ those pages, and says so at the top when they are older than the code.
 ```bash
 git clone https://github.com/atendwa/codebook.git && cd codebook
 npm link                                             # gives you the command codebook
-ln -s "$PWD"/skills/* ~/.claude/skills/              # gives Claude Code the two skills everywhere
+codebook skills                                      # gives Claude Code the two skills everywhere
 codebook add /path/to/project                        # puts its book on your shelf
 codebook serve                                       # http://localhost:4700
 ```
@@ -68,12 +69,14 @@ Choose any name in the code to see what uses it. `/` opens the search. **At a gl
 yourself** asks the questions of all chapters and says which to read again. It is for the reader's own use: the answers are in the page,
 so it proves nothing to somebody else.
 
-"Used by" comes from reading the code, not running it. Where that cannot be certain it says "possibly". Go and PHP are understood. Files
+"Used by" comes from reading the code, not running it. Where that cannot be certain it says "possibly". PHP, Go and JavaScript are understood. Files
 in other languages can be shown whole.
 
 The format is in [skills/writing-codebook/format.md](skills/writing-codebook/format.md).
 
 ## Work on Codebook
+
+How it works inside is a book too: `.codebook/`. Read it with `codebook add . && codebook serve`.
 
 ```bash
 npm install --ignore-scripts && composer install

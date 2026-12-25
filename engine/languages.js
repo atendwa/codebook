@@ -272,4 +272,112 @@ function phpFields(declaration, file) {
   return fields
 }
 
-export const languages = { '.go': go, '.php': php }
+const javascript = {
+  grammar: 'javascript',
+  isTest: (file) => /(^|\/)tests?\/|\.(test|spec)\.\w+$/.test(file),
+
+  symbols(file) {
+    const symbols = []
+    const add = (id, node, nameNode, extra = {}) => symbols.push({ id, key: `${file.name}:${id}`, node, nameNode, ...extra })
+    for (const { node, declaration } of jsStatements(file.tree.rootNode)) {
+      const name = declaration.childForFieldName('name')
+      if (/^(generator_)?function_declaration$/.test(declaration.type)) add(name.text, node, name)
+      if (declaration.type === 'class_declaration') {
+        add(name.text, node, name)
+        for (const member of declaration.childForFieldName('body').namedChildren) {
+          const memberName = member.childForFieldName('name')
+          if (member.type === 'method_definition') add(`${name.text}.${memberName.text}`, member, memberName, { method: memberName.text })
+        }
+      }
+      if (!/^(lexical|variable)_declaration$/.test(declaration.type)) continue
+      for (const each of declaration.namedChildren.filter((child) => child.type === 'variable_declarator')) {
+        const variable = each.childForFieldName('name')
+        if (variable.type !== 'identifier') continue
+        add(variable.text, node, variable)
+        const value = each.childForFieldName('value')
+        for (const member of value?.type === 'object' ? value.namedChildren : []) {
+          const memberName = member.childForFieldName(member.type === 'pair' ? 'key' : 'name')
+          const isFunction = member.type === 'method_definition' || /function/.test(member.childForFieldName('value')?.type ?? '')
+          if (isFunction && memberName?.type === 'property_identifier') add(`${variable.text}.${memberName.text}`, member, memberName)
+        }
+      }
+    }
+    return symbols
+  },
+
+  // Only names that the file declares or imports. What an object is, the code does not say, so nothing is guessed about it.
+  uses(file, project) {
+    const uses = []
+    const keyOf = (name) => file.imports.get(name) ?? `${file.name}:${name}`
+    for (const { node: top, declaration } of jsStatements(file.tree.rootNode)) {
+      if (top.type === 'import_statement') continue
+      const locals = jsLocals(declaration)
+      walk(top, (node) => {
+        if (node.type === 'member_expression') {
+          const [object, member] = [node.childForFieldName('object'), node.childForFieldName('property')]
+          if (object.type !== 'identifier' || locals.has(object.text)) return
+          const key = keyOf(object.text)
+          uses.push({ node: member, key: key.endsWith(':*') ? key.replace(/\*$/, member.text) : `${key}.${member.text}` })
+        }
+        if (/^(shorthand_property_)?identifier$/.test(node.type) && !locals.has(node.text)) uses.push({ node, key: keyOf(node.text) })
+      })
+    }
+    return uses
+  },
+
+  // Name in this file -> the symbol it stands for, for files of this project.
+  imports(file) {
+    const imports = new Map()
+    for (const node of file.tree.rootNode.namedChildren) {
+      if (node.type !== 'import_statement') continue
+      const source = node.childForFieldName('source').text.slice(1, -1)
+      if (!source.startsWith('.')) continue
+      const target = path.posix.join(file.folder, /\.\w+$/.test(source) ? source : `${source}.js`)
+      walk(node, (each) => {
+        if (each.type === 'namespace_import') imports.set(each.namedChildren[0].text, `${target}:*`)
+        if (each.type !== 'import_specifier') return
+        const name = each.childForFieldName('name').text
+        imports.set(each.childForFieldName('alias')?.text ?? name, `${target}:${name}`)
+      })
+    }
+    return imports
+  },
+}
+
+// The statements at the top of a file, without their "export". A script that is one big function, called at once, counts as its inside.
+function jsStatements(root) {
+  return root.namedChildren.flatMap((node) => {
+    if (node.type === 'export_statement') return [{ node, declaration: node.childForFieldName('declaration') ?? node }]
+    if (node.type === 'expression_statement' && node.namedChildren[0]?.type === 'call_expression') {
+      const called = node.namedChildren[0].childForFieldName('function')
+      const body = called?.type === 'parenthesized_expression' ? called.namedChildren[0]?.childForFieldName('body') : null
+      if (body?.type === 'statement_block') return jsStatements(body)
+    }
+    return [{ node, declaration: node }]
+  })
+}
+
+// Every name that a statement declares inside itself. One scope for all of it: a link may be missing, but is never wrong.
+function jsLocals(top) {
+  const locals = new Set()
+  const declare = (node) => {
+    if (!node) return
+    if (/^(identifier|shorthand_property_identifier_pattern)$/.test(node.type)) return void locals.add(node.text)
+    if (node.type === 'pair_pattern') return declare(node.childForFieldName('value'))
+    if (/assignment_pattern$/.test(node.type)) return declare(node.childForFieldName('left'))
+    if (/pattern$|^formal_parameters$/.test(node.type)) node.namedChildren.forEach(declare)
+  }
+  const isVariable = /^(lexical|variable)_declaration$/.test(top.type)
+  walk(top, (node) => {
+    if (node.type === 'variable_declarator' && !(isVariable && node.parent.id === top.id)) declare(node.childForFieldName('name'))
+    if (node.type === 'for_in_statement') declare(node.childForFieldName('left'))
+    if (node.type === 'catch_clause') declare(node.childForFieldName('parameter'))
+    if (/function|method_definition/.test(node.type)) {
+      declare(node.childForFieldName('parameters') ?? node.childForFieldName('parameter'))
+      if (node.id !== top.id) declare(node.childForFieldName('name'))
+    }
+  })
+  return locals
+}
+
+export const languages = { '.go': go, '.php': php, '.js': javascript, '.mjs': javascript }

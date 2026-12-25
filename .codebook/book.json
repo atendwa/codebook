@@ -1,0 +1,17 @@
+{
+  "title": "How Codebook works",
+  "slug": "codebook",
+  "summary": "From a Markdown file and a folder of code to a book that notices when it is wrong. For somebody who knows Laravel and wants to know what is under the hood.",
+  "mode": "learn",
+  "source": ["engine", "assets", "src", "config", "bundle.mjs"],
+  "exclude": ["assets/*LICENSE", "assets/icons.svg", "assets/book.svg"],
+  "reader_knows": ["laravel", "php"],
+  "parts": [
+    { "title": "Start here", "chapters": ["what-it-is", "from-request-to-page", "the-files"] },
+    { "title": "Reading code", "chapters": ["code-as-a-tree", "who-uses-what", "what-is-never-read", "finding-laravel-things"] },
+    { "title": "Staying true", "chapters": ["a-chapter-in-pieces", "noticing-change"] },
+    { "title": "Making pages", "chapters": ["colour-and-links", "pages-without-a-framework", "drawing-the-map"] },
+    { "title": "Living in Laravel", "chapters": ["the-package", "one-file-no-npm"] },
+    { "title": "Going further", "chapters": ["add-a-language", "why-it-is-like-this"] }
+  ]
+}
