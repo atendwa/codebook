@@ -364,9 +364,30 @@ async function testHtml(book) {
 <section class="result" data-summary tabindex="-1" hidden></section></div>`
 }
 
+// A link that goes nowhere looks the same as one that works, so somebody has to try them all.
+export function deadLinks(pages) {
+  const ids = new Map([...pages].filter(([name]) => name.endsWith('.html')).map(([name, html]) => [name, new Set([...html.matchAll(/ id="([^"]*)"/g)].map(([, id]) => unescaped(id)))]))
+  const dead = new Map()
+  for (const [name, html] of pages) {
+    if (!name.endsWith('.html')) continue
+    for (const [, attributes] of html.matchAll(/<a\b([^>]*)>/g)) {
+      const href = unescaped(attributes.match(/ href="([^"]*)"/)?.[1] ?? '')
+      if (/^[a-z][a-z+.-]*:/i.test(href)) continue
+      const [file, id] = href.split('#')
+      const target = file ? path.posix.join(path.posix.dirname(name), decodeURIComponent(file)) : name
+      // Outside the book is the shelf, which is made later.
+      if (href && (target.startsWith('../') || (pages.has(target) && (!id || !ids.has(target) || ids.get(target).has(decodeURIComponent(id)))))) continue
+      if (!dead.has(href)) dead.set(href, name)
+    }
+  }
+  return [...dead].map(([href, page]) => ({ page, href }))
+}
+
+const unescaped = (text) => text.replaceAll('&quot;', '"').replaceAll('&#39;', "'").replaceAll('&lt;', '<').replaceAll('&gt;', '>').replaceAll('&amp;', '&')
+
 function chapterFooter(book, index) {
   const [previous, next] = [book.chapters[index - 1], book.chapters[index + 1]]
-  const forward = next ? `<a class="button" data-finish href="${TOP}${next.slug}.html">Finish and continue</a><span class="next-title">Next: ${esc(next.title)}</span>` : `<a class="button" data-finish href="${TOP}index.html">Finish the book</a>`
+  const forward = next ? `<a class="go-on" data-finish href="${TOP}${next.slug}.html"><span class="button">Finish and continue</span><span class="next-title">Next: ${esc(next.title)}</span></a>` : `<a class="button" data-finish href="${TOP}index.html">Finish the book</a>`
   return `<footer class="chapter-end"><div>${forward}</div>${previous ? `<a class="previous" href="${TOP}${previous.slug}.html">Back to ${esc(previous.title)}</a>` : ''}</footer>`
 }
 

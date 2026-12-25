@@ -22,7 +22,7 @@ pages hold your source code.
 
 | Command | Job |
 |---|---|
-| `php artisan codebook` | Lists what is not true any more. Ends with an error when there is something, so it can run in CI |
+| `php artisan codebook` | Lists what is not true any more, and links that go nowhere. Ends with an error when there is something, so it can run in CI |
 | `php artisan codebook facts` | Lists every command, scheduled task, job, observer, listener, package and more. Needs no book |
 | `php artisan codebook build` | Makes the pages from the terminal |
 | `php artisan codebook gaps` | Suggests code that no chapter shows |
@@ -60,6 +60,9 @@ codebook skills                                      # gives Claude Code the two
 codebook add /path/to/project                        # puts its book on your shelf
 codebook serve                                       # http://localhost:4700
 ```
+
+**Every book on your computer in one place**, without adding each: [Codebook library](https://github.com/atendwa/codebook-library). It finds the
+books by itself, and runs in Docker with one command.
 
 `codebook help` lists the rest.
 

@@ -377,12 +377,14 @@ tbody tr:hover { background: linear-gradient(90deg, var(--accent-tint), transpar
 .places summary { padding: 12px 0; border-top: 1px solid var(--line); color: var(--accent); cursor: pointer; font-size: 15px }
 
 .button { display: inline-block; padding: 10px 20px; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; transition: background-color .15s, box-shadow .2s }
-.button:hover { background: var(--accent-strong); color: var(--on-accent); box-shadow: var(--lift) }
-.button[href]::after { content: '\2192'; display: inline-block; margin-left: 10px; transition: transform .2s ease-out }
-.button[href]:hover::after { transform: translateX(4px) }
+.button:hover, .go-on:hover .button { background: var(--accent-strong); color: var(--on-accent); box-shadow: var(--lift) }
+:is(.button[href], .go-on .button)::after { content: '\2192'; display: inline-block; margin-left: 10px; transition: transform .2s ease-out }
+:is(.button[href]:hover, .go-on:hover .button)::after { transform: translateX(4px) }
 .chapter-end { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 48px; padding-top: 32px; border-top: 1px solid var(--line) }
 .chapter-end > div { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px }
-.next-title { color: var(--ink-2) }
+.go-on { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; text-decoration: none }
+.next-title { color: var(--accent); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent) }
+.go-on:hover .next-title { text-decoration-color: currentColor }
 .previous { font-size: 15px; color: var(--ink-3); text-decoration: none }
 .previous:hover { text-decoration: underline }
 

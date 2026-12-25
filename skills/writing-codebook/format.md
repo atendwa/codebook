@@ -131,7 +131,7 @@ The name of a node in the [tree-sitter](https://tree-sitter.github.io) grammar, 
 
 | Word | Meaning |
 |---|---|
-| `wrong` | A name, file, chapter or picture does not exist, or a secret would be shown. The book is not built |
+| `wrong` | A name, file, chapter, picture or link does not exist, or a secret would be shown. The book is not built |
 | `reread` | The code of a chapter changed, or marked text is gone. Comments, layout and moving code do not count |
 | `look at` | Something is not mentioned, not used, taught twice, too long, or in the wrong order |
 | `note` | A note waits to become a chapter |

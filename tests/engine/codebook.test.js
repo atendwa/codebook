@@ -9,7 +9,7 @@ import { after, test } from 'node:test'
 import { gaps, packagesOf, readBook, saveLock } from '../../engine/book.js'
 import { inventoryOf } from '../../engine/inventory.js'
 import { looksSecret, readProject } from '../../engine/project.js'
-import { difference, renderBook } from '../../engine/render.js'
+import { deadLinks, difference, renderBook } from '../../engine/render.js'
 import { startServer } from '../../engine/serve.js'
 
 const copies = []
@@ -303,4 +303,18 @@ test('every page shows in the contents where the reader is', async () => {
     const list = String(html).split('class="nav-list"')[1].split('</nav>')[0]
     assert.equal(list.match(/aria-current/g)?.length, 1, name)
   }
+})
+
+test('every link goes somewhere, and every button does something', async () => {
+  const pages = await renderBook(await sample().read())
+  assert.deepEqual(deadLinks(pages), [])
+  const script = readFileSync(new URL('../../assets/app.js', import.meta.url), 'utf8')
+  for (const [name, html] of pages) {
+    if (!name.endsWith('.html')) continue
+    for (const [button, attributes] of html.matchAll(/<button\b([^>]*)>/g)) {
+      assert.ok([...attributes.matchAll(/ (data-[a-z-]+)/g)].some(([, hook]) => script.includes(`[${hook}`)) || / class="answer"/.test(attributes), `${name}: nothing listens to ${button}`)
+    }
+  }
+  pages.set('saving.html', pages.get('saving.html') + '<a href="gone.html">x</a><a href="checking.html#gone">y</a><a>z</a>')
+  assert.deepEqual(deadLinks(pages).map(({ href }) => href), ['gone.html', 'checking.html#gone', ''])
 })

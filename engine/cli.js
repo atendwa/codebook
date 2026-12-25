@@ -80,6 +80,10 @@ async function facts(project = '.') {
 async function check(name) {
   for (const folder of chosen(name)) {
     const book = await readBook(folder)
+    if (!book.problems.some((problem) => problem.level === 'error')) {
+      const { deadLinks, renderBook } = await import('./render.js')
+      for (const { page, href } of deadLinks(await renderBook(book))) book.problems.push({ level: 'error', where: page.replace(/\.html$/, ''), text: href ? `has a link to "${href}", which does not exist` : 'has a link without an address' })
+    }
     print(book)
     if (book.problems.some((problem) => problem.level === 'error' || problem.level === 'changed')) process.exitCode = 1
   }
