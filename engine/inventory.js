@@ -98,7 +98,7 @@ const detailsOf = {
 }
 
 const valueOf = (text, property, attribute) =>
-  text.match(new RegExp(`\\$${property}\\s*=\\s*(['"])([\\s\\S]*?)\\1\\s*;`))?.[2] ?? (attribute && text.match(new RegExp(`#\\[${attribute}\\(\\s*(['"])([\\s\\S]*?)\\1`))?.[2])
+  text.match(new RegExp(`\\$${property}\\s*=\\s*(['"])([\\s\\S]*?)\\1\\s*;`))?.[2] ?? (attribute && text.match(new RegExp(`#\\[${attribute}\\(\\s*(?:\\w+:\\s*)?(['"])([\\s\\S]*?)\\1`))?.[2])
 
 // `Schedule::command('x')->daily()` and `Artisan::command('x', ...)->purpose('y')`
 function readCalls(file, found) {
@@ -122,11 +122,22 @@ function readCalls(file, found) {
     if ((owner === 'Schedule' || owner === '$schedule') && /^(command|job|call|exec)$/.test(name)) {
       const target = first.match(/^(?:new\s+)?\\?([\w\\]+)(?:::class|\(|$)/)?.[1].split('\\').at(-1)
       const isInline = /^(static\s+)?(function|fn)\b/.test(first)
-      const when = chain.map((each) => `${each.childForFieldName('name').text}${each.childForFieldName('arguments').text}`.replace(/\s+/g, ' ')).join(', ')
-      // ponytail: the timing of Schedule::daily()->group(...) is not carried into its members, only pointed at.
-      found.schedule.push({ name: /^['"]/.test(first) ? unquoted(first) : isInline || !target ? `${path.posix.basename(file.name)}, line ${line}` : target, file, line, fact: when || 'timing is set around it', about: '' })
+      const when = [...chain, ...groupsAround(node)].map(callText).join(', ')
+      found.schedule.push({ name: /^['"]/.test(first) ? unquoted(first) : isInline || !target ? `${path.posix.basename(file.name)}, line ${line}` : target, file, line, fact: when, about: '' })
     }
   })
+}
+
+const callText = (call) => `${call.childForFieldName('name').text}${call.childForFieldName('arguments').text}`.replace(/\s+/g, ' ')
+
+// `Schedule::weekdays()->onOneServer()->group(function () { ... })` also decides when the tasks inside it run.
+function groupsAround(node) {
+  const found = []
+  for (let at = node.parent; at; at = at.parent) {
+    if (at.type !== 'member_call_expression' || at.childForFieldName('name').text !== 'group') continue
+    for (let call = at.childForFieldName('object'); /^(member|scoped)_call_expression$/.test(call?.type); call = call.childForFieldName('object') ?? null) found.push(call)
+  }
+  return found
 }
 
 const unquoted = (text) => text.replace(/^(['"])([\s\S]*)\1$/, '$2').trim()

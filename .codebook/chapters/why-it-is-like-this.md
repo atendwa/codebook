@@ -22,7 +22,6 @@ by" only when somebody asks.
 
 ## Known limits
 
-- The timing of `Schedule::daily()->group(...)` is not carried to the tasks in the group. The list says "timing is set around it".
 - The comparison of old and new code gets slow with thousands of lines. See [difference](engine/render.js#difference).
 - `finds` runs in every language it fits, and cannot be limited to one.
 - TypeScript, Vue and Blade can only be shown whole.

@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { after, test } from 'node:test'
 import { gaps, packagesOf, readBook, saveLock } from '../../engine/book.js'
+import { inventoryOf } from '../../engine/inventory.js'
 import { looksSecret, readProject } from '../../engine/project.js'
 import { difference, renderBook } from '../../engine/render.js'
 import { startServer } from '../../engine/serve.js'
@@ -283,4 +284,14 @@ test('a call that could mean two methods is a possible use of both, and of none 
   writeFileSync(path.join(root, 'a.php'), `<?php\n${classes(['A', 'B'], 'send')}\n${classes(['C', 'D', 'E', 'F'], 'run')}\nclass User { public function go($x) { $x->send(); $x->run(); } }\n`)
   const project = await readProject(root)
   assert.deepEqual([...project.symbols.find((symbol) => symbol.id === 'User.go').uses].map(([target, isCertain]) => [target.id, isCertain]), [['A.send', false], ['B.send', false]])
+})
+
+test('reads the named form of a signature, and the timing around a group', async (t) => {
+  const root = mkdtempSync(path.join(tmpdir(), 'codebook-schedule-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  writeFileSync(path.join(root, 'Close.php'), "<?php\nnamespace App;\nuse Illuminate\\Console\\Command;\n#[Signature(signature: 'orders:close {--force}')]\n#[Description(description: 'Closes orders')]\nclass Close extends Command { public function handle() {} }\n")
+  writeFileSync(path.join(root, 'console.php'), "<?php\nuse App\\Close;\nSchedule::weekdays()->onOneServer()->group(function (): void {\n    Schedule::command(Close::class)->dailyAt('01:15');\n});\nSchedule::command('other')->daily();\n")
+  const found = inventoryOf(await readProject(root), [])
+  assert.deepEqual(found.commands.map(({ name, fact, about }) => [name, fact, about]), [['orders:close', '{--force}', 'Closes orders']])
+  assert.deepEqual(found.schedule.map(({ name, fact, about }) => [name, fact, about]), [['Close', "dailyAt('01:15'), onOneServer(), weekdays()", 'Closes orders'], ['other', 'daily()', '']])
 })

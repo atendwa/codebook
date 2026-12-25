@@ -38,7 +38,8 @@ shows), `confirm <chapter>`, `build`.
 A chapter that is wrong costs more than one that is missing. `check` proves that names exist, not that sentences are true. So go through
 your text and find every claim about behaviour: times, limits, "only", "never", "always", what happens on failure, who may do what,
 which programs it needs. Look each one up in the code, several in one search. Correct it, or take it out. The usual sources of
-mistakes are your memory, a note, a README and a name that promises more than the code does.
+mistakes are your memory, a note, a README, a name that promises more than the code does, and a package that decides something behind the
+project's back: who passes every policy, how a job is retried, who gets an email. For those, read the package.
 
 **Run every command** you tell the reader to run, on a copy when it changes something. If you could not, say so to the owner, not in the
 book.
