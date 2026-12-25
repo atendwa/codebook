@@ -103,7 +103,7 @@ why: Everything goes through the queue first, also when the hub is up.
 | `right`, `wrong` | One right answer and at least two wrong ones. The build mixes them |
 | `show`, `focus` | Optional: code to show with the question, for "what does this do?" |
 
-An answer written as `file#Name` is shown as code. The build stops when it does not exist any more.
+An answer written as `file#Name` is shown as that name. The build stops when it does not exist any more.
 
 ### Asides
 

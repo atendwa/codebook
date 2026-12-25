@@ -348,8 +348,11 @@ async function questionsHtml(book, chapter) {
 
 async function questionHtml(book, chapter, { id, ask, answers, why, shown }) {
   const buttons = answers.map(({ isRight, text, file, symbol }) => {
-    const name = file ? `<code>${esc(symbol?.id ?? path.basename(file.name))}</code>` : `<span>${markdown.renderInline(text)}</span>`
-    return `<li><button class="answer"${isRight ? ' data-right' : ''}><span class="tick">${icon('check')}${icon('cross')}</span>${name}${file ? `<span class="answer-place">${esc(file.name)}</span>` : ''}</button></li>`
+    const label = nameOf({ file, symbol })
+    const name = `<span>${file ? esc(label) : markdown.renderInline(text)}</span>`
+    // Where it is, only when two answers have the same name.
+    const isTwice = file && answers.filter((other) => other.file && nameOf(other) === label).length > 1
+    return `<li><button class="answer"${isRight ? ' data-right' : ''}><span class="tick">${icon('check')}${icon('cross')}</span>${name}${isTwice ? `<span class="answer-place">${esc(file.name)}</span>` : ''}</button></li>`
   })
   const right = answers.find((answer) => answer.isRight)
   const reason = markdown.parseInline(why, {})
@@ -446,6 +449,8 @@ export function shelfHtml(books) {
   const list = books.length ? `<ul class="shelf">${cards.join('')}</ul>` : '<p class="empty">No books yet. In a project, ask your agent to use the skill <code>writing-codebook</code>, then run <code>codebook add</code> there.</p>'
   return simplePage('Codebook', `<header class="opening"><h1>Your books</h1><p class="summary">Each one explains a project with its own code.</p></header>${list}`)
 }
+
+const nameOf = ({ file, symbol }) => file && (symbol?.id ?? path.basename(file.name))
 
 const problemList = (problems) => `<ul class="problems">${problems.map(({ where, text }) => `<li><b>${esc(where)}</b> ${esc(text)}</li>`).join('')}</ul>`
 
