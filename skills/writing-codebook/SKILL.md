@@ -30,7 +30,15 @@ shows), `confirm <chapter>`, `build`.
    from start to end. Search for names instead of reading folders. Do not read what `facts` already told you.
 2. **Plan.** Parts and chapters, one line each. Show the plan if the owner is there to answer, with one message of questions that only
    they can answer: what breaks, what is half done, what they would do differently.
-3. **Write** `book.json` and all chapters, then `check` once. It names every mistake together.
+3. **Write** `book.json` and all chapters, then `check` once. It names every mistake together. `book.json` always has a `type`:
+
+   | `type` | When |
+   |---|---|
+   | `mobile` | It runs on a phone: Flutter, `nativephp/mobile`, an Android or iOS app |
+   | `package` | Others install it into their project: `"type": "library"` in `composer.json`, a Laravel provider under `extra`, a library for npm or Go |
+   | `project` | Everything else: a website, a server, a desktop app, a program |
+
+   Add `"public": true` only when anyone can install it. For Composer: `https://repo.packagist.org/p2/<vendor>/<name>.json` answers 200.
 4. **Verify** (below), look at the pages, report.
 
 ## Verify: this decides whether the book is worth having
@@ -48,7 +56,8 @@ book.
 
 1. `check` lists `reread` chapters. Look at the new code, and read the whole chapter: the sentence that is now wrong may be elsewhere.
 2. Correct it, or see that it still holds. Only then `confirm`. Confirming unread makes the book lie.
-3. A note: the code decides what is true, the note says why. It usually becomes a paragraph in an existing chapter. Then add
+3. `book.json` has no `type`? Add it, as in "A new book".
+4. A note: the code decides what is true, the note says why. It usually becomes a paragraph in an existing chapter. Then add
    `chapter: its-name` to the top of the note.
 
 ## Style
