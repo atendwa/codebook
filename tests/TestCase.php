@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Atendwa\Codebook\Tests;
 
 use Atendwa\Codebook\CodebookServiceProvider;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\Facades\File;
 use Orchestra\Testbench\TestCase as Orchestra;
 
@@ -15,7 +16,7 @@ abstract class TestCase extends Orchestra
     protected function setUp(): void
     {
         $this->shop = sys_get_temp_dir() . '/codebook-shop-' . getmypid() . '-' . uniqid();
-        (new \Illuminate\Filesystem\Filesystem)->copyDirectory(__DIR__ . '/shop', $this->shop);
+        (new Filesystem)->copyDirectory(__DIR__ . '/shop', $this->shop);
 
         parent::setUp();
     }

@@ -6,3 +6,5 @@
 /.cache
 # The shelf. Books hold the source code of other projects
 /books
+/build/phpstan
+.idea

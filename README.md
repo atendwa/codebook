@@ -1,14 +1,25 @@
-# Codebook
+# atendwa/codebook
 
-A book about a project, kept in the project. Chapters are Markdown and name the code they are about. Codebook puts the real code in,
-checks that every name still exists, and says when the code has changed since a chapter was written. It uses no AI itself and uploads
-nothing.
+[![PHP](https://img.shields.io/packagist/dependency-v/atendwa/codebook/php?label=php&color=777BB4)](https://packagist.org/packages/atendwa/codebook)
+[![Laravel](https://img.shields.io/packagist/dependency-v/atendwa/codebook/illuminate%2Fsupport?label=laravel&color=FF2D20)](https://packagist.org/packages/atendwa/codebook)
+[![Release](https://img.shields.io/packagist/v/atendwa/codebook?label=release&color=007EC6)](https://packagist.org/packages/atendwa/codebook)
+[![License](https://img.shields.io/packagist/l/atendwa/codebook?label=license&color=97CA00)](https://github.com/atendwa/codebook/blob/develop/LICENSE.md)
+[![Tests](https://github.com/atendwa/codebook/actions/workflows/tests.yml/badge.svg?branch=develop)](https://github.com/atendwa/codebook/actions/workflows/tests.yml)
+[![Quality](https://github.com/atendwa/codebook/actions/workflows/quality.yml/badge.svg?branch=develop)](https://github.com/atendwa/codebook/actions/workflows/quality.yml)
 
-There are two kinds: short **documentation** for anybody who is new to the project or comes back to it, and a book to **learn** from.
+Documentation for a project, written in Markdown and checked against its code, which you read at a local route of your Laravel application.
 
-## Install in a Laravel project
+Chapters name the code they are about. Codebook puts the real code in, checks that every name still exists, and says when the code has changed since a
+chapter was written. It uses no AI itself and uploads nothing. A book is either short **documentation** for anybody who is new to the project, or a book to
+**learn** from.
 
-Needs PHP 8.3, Laravel 12 or 13, and Node 22 or newer on your computer. No npm packages.
+## Requirements
+
+- PHP 8.3 or newer
+- Laravel 12 or 13, or [none](#without-laravel)
+- Node 22 or newer on your computer, without npm packages
+
+## Installation
 
 ```bash
 composer require --dev atendwa/codebook
@@ -20,16 +31,7 @@ Then ask your agent to document the project. It uses the skill `writing-codebook
 Read it at **`/dev/codebook`** in your app. A reload shows what changed. The route exists only when `APP_ENV` is `local`, because the
 pages hold your source code.
 
-| Command | Job |
-|---|---|
-| `php artisan codebook` | Lists what is not true any more, and links that go nowhere. Ends with an error when there is something, so it can run in CI |
-| `php artisan codebook facts` | Lists every command, scheduled task, job, observer, listener, package and more. Needs no book |
-| `php artisan codebook build` | Makes the pages from the terminal |
-| `php artisan codebook gaps` | Suggests code that no chapter shows |
-| `php artisan codebook confirm <chapter>` | Says you read a chapter again and it is right |
-| `php artisan codebook skills` | Copies the skills to `~/.claude/skills`. After an update, `--force` replaces the old ones. To keep them in one project instead: `php artisan vendor:publish --tag=codebook-skills` |
-
-### Settings
+## Configuration
 
 All are optional and go in `.env`.
 
@@ -42,6 +44,22 @@ All are optional and go in `.env`.
 | `CODEBOOK_EDITOR` | `phpstorm` (without it), `vscode`, `cursor`, `zed`, an address with `{file}` and `{line}`, or empty for no button |
 | `CODEBOOK_PROJECT_PATH` | Where the project is on your computer, when the app runs in a container. For the editor button |
 
+An application that shows the books of several projects also sets `codebook.output`, the folder for the pages, and `codebook.home`, the address of its
+link "All books", with `config()`.
+
+## Usage
+
+| Command | Job |
+|---|---|
+| `php artisan codebook` | Lists what is not true any more, and links that go nowhere. Ends with an error when there is something, so it can run in CI |
+| `php artisan codebook facts` | Lists every command, scheduled task, job, observer, listener, package and more. Needs no book |
+| `php artisan codebook build` | Makes the pages from the terminal |
+| `php artisan codebook gaps` | Suggests code that no chapter shows |
+| `php artisan codebook confirm <chapter>` | Says you read a chapter again and it is right |
+| `php artisan codebook skills` | Copies the skills to `~/.claude/skills`. After an update, `--force` replaces the old ones. To keep them in one project instead: `php artisan vendor:publish --tag=codebook-skills` |
+
+### In a container
+
 It is an ordinary route of your app: whatever serves the app, serves the book. It looks for the book only when somebody opens the page.
 Outside the local environment a request does nothing for it.
 
@@ -51,7 +69,9 @@ as well, and set `CODEBOOK_PATH` to the book in there.
 **In a container, or with php-fpm**, the web server often has no Node. Run `php artisan codebook build` where Node is. The app then shows
 those pages, and says so at the top when they are older than the code.
 
-## Without Laravel, or several books at once
+### Without Laravel
+
+For any project, or several books at once:
 
 ```bash
 git clone https://github.com/atendwa/codebook.git && cd codebook
@@ -66,7 +86,7 @@ books by itself, and runs in Docker with one command.
 
 `codebook help` lists the rest.
 
-## Read
+### Read
 
 Choose any name in the code to see what uses it. `/` opens the search. **At a glance** lists what there is in the project. **Test
 yourself** asks the questions of all chapters and says which to read again. It is for the reader's own use: the answers are in the page,
@@ -75,16 +95,16 @@ so it proves nothing to somebody else.
 "Used by" comes from reading the code, not running it. Where that cannot be certain it says "possibly". PHP, Go, JavaScript, TypeScript, Python, Dart and Kotlin are understood. Files
 in other languages can be shown whole.
 
-The format is in [skills/writing-codebook/format.md](skills/writing-codebook/format.md).
+The format is in [skills/writing-codebook/format.md](https://github.com/atendwa/codebook/blob/develop/skills/writing-codebook/format.md).
 
-## Work on Codebook
+## Testing
 
 How it works inside is a book too: `.codebook/`. Read it with `codebook add . && codebook serve`.
 
 ```bash
 npm install --ignore-scripts && composer install
 npm test                                             # makes build/ again, then tries the engine
-composer quality                                     # style, static analysis and the Laravel tests
+composer quality                                     # Pint, Rector, Sloppy, PHPStan and Pest
 ```
 
 | Part | Job |
@@ -97,6 +117,10 @@ composer quality                                     # style, static analysis an
 | `books/` | Your shelf: links to books in other projects. Git ignores it, because books hold source code |
 | `tests/shop/` | A small Laravel project with documentation, as an example |
 
-## Licence
+## Changelog
 
-[MIT](LICENSE). The fonts and the parser in `assets/` and `build/` keep their own licences, which are next to them.
+See [CHANGELOG.md](https://github.com/atendwa/codebook/blob/develop/CHANGELOG.md).
+
+## License
+
+MIT. See [LICENSE.md](https://github.com/atendwa/codebook/blob/develop/LICENSE.md). The fonts and the parser in `assets/` and `build/` keep their own licences, which are next to them.
