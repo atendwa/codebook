@@ -113,3 +113,41 @@ it('can write the pages elsewhere and link back to an app with several books', f
     $broken->assertSee('is not shown')->assertSee('<p class="part"><a href="/shelf">All books</a></p>', false);
     expect($isThere)->toBeTrue();
 });
+
+it('says what is wrong in the terminal', function (): void {
+    $this->artisan('codebook nonsense')->assertFailed()->expectsOutputToContain('Use check, build');
+
+    config(['codebook.node' => '/no/such/node']);
+    $this->artisan('codebook')->assertFailed()->expectsOutputToContain('CODEBOOK_NODE');
+
+    config(['codebook.path' => 'elsewhere', 'codebook.node' => null]);
+    $this->artisan('codebook gaps')->assertFailed()->expectsOutputToContain('There is no book');
+});
+
+it('confirms a chapter that was read again', function (): void {
+    $this->artisan('codebook confirm paying-an-order')->assertSuccessful()->expectsOutputToContain('Confirmed paying-an-order');
+    $this->artisan('codebook confirm nothing')->assertFailed();
+});
+
+it('explains when the pages cannot be made', function (): void {
+    $program = $this->shop . '/node';
+    File::put($program, "#!/bin/sh\nexit 1\n");
+    chmod($program, 0755);
+    config(['codebook.node' => $program]);
+
+    $this->get('/dev/codebook/index.html')->assertOk()
+        ->assertSee('The book is not built')
+        ->assertSee('Codebook could not build the book.');
+});
+
+it('sends no file from outside the book', function (string $page): void {
+    File::put($this->shop . '/secret.html', 'secret');
+    $this->get('/dev/codebook/index.html')->assertOk();
+
+    $this->get("/dev/codebook/{$page}")->assertNotFound();
+})->with(['../../../../../secret.html', '..%2f..%2f..%2f..%2f..%2fsecret.html', '/etc/hostname', 'assets', 'stamp.json']);
+
+it('sends nothing when the book was never built', function (): void {
+    $this->get('/dev/codebook/assets/style.css')->assertNotFound();
+    $this->get('/dev/codebook/etc/hostname.css')->assertNotFound();
+});
