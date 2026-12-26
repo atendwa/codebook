@@ -8,6 +8,7 @@
     <testsuites>
         <testsuite name="Codebook">
             <directory>tests/Feature</directory>
+            <directory>tests/Arch</directory>
         </testsuite>
     </testsuites>
     <source>

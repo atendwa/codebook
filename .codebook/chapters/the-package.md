@@ -22,8 +22,8 @@ provider is not asked.
 ## Old, or still good?
 
 ```codebook
-show: src/Engine.php#Engine.isStale
-focus: filemtime($stamp) < filemtime
+show: src/Support/Stamp.php#Stamp
+focus: filemtime($this->program)
 focus: preg_replace
 ```
 
@@ -33,16 +33,22 @@ its folder. And if the engine is newer than the pages, all is made again, so an 
 The `preg_replace` is a scar. Node measures time in thousandths of a second, PHP in whole seconds. Without cutting off three digits, every
 page would always be old.
 
+The pages are in `storage/framework/cache/codebook`: Git ignores that folder in every Laravel project, and `cache:clear` leaves it alone. An
+application with the books of several projects sets `codebook.output` to another folder for each, and `codebook.home` to the address of its link
+"All books". [Codebook library](https://github.com/atendwa/codebook-library) does that.
+
 ## Starting Node
 
 - **One at a time.** Two open tabs would write the same pages. [Engine.build](src/Engine.php#Engine.build) takes a file lock and, once it has
   it, asks again whether the pages are old. Usually the first tab has done the work by then.
-- **Finding it.** A web server does not have the `PATH` of your terminal, so [Engine.node](src/Engine.php#Engine.node) also looks where nvm and
+- **Finding it.** A web server does not have the `PATH` of your terminal, so [Node.path](src/Support/Node.php#Node.path) also looks where nvm and
   Homebrew put it.
+- **A broken book is no failure.** The program ends with an error for a book that is not true, but it made a page that says why. So
+  `Engine.make` fails only when there is no such page.
 - **Living without it.** In a container without Node, the last pages are shown, with a line that says they are old.
 
 > [!security]
-> A page name comes from the address, so it could be `../../.env`. `ShowBook.__invoke` resolves the path, and sends only files inside the
+> A page name comes from the address, so it could be `../../.env`. `ShowBook.find` resolves the path, and sends only files inside the
 > folder of the book, and only of known types.
 
 ```quiz

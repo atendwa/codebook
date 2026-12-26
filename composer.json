@@ -1,9 +1,23 @@
 {
     "name": "atendwa/codebook",
-    "description": "Documentation for a Laravel project, written in Markdown, checked against the code and read at a local route.",
-    "keywords": ["laravel", "documentation", "onboarding"],
+    "description": "Documentation for a project, written in Markdown and checked against its code, which you read at a local route of your Laravel application.",
+    "type": "library",
+    "keywords": [
+        "laravel",
+        "documentation",
+        "onboarding",
+        "docs",
+        "markdown",
+        "code-documentation"
+    ],
+    "homepage": "https://github.com/atendwa/codebook",
     "license": "MIT",
-    "authors": [{ "name": "Anthony Tendwa", "homepage": "https://github.com/atendwa" }],
+    "authors": [
+        {
+            "name": "Anthony Tendwa",
+            "homepage": "https://github.com/atendwa"
+        }
+    ],
     "require": {
         "php": "^8.3",
         "illuminate/console": "^12.0|^13.0",
@@ -12,22 +26,63 @@
         "illuminate/support": "^12.0|^13.0"
     },
     "require-dev": {
+        "heyosseus/phpstan-sloppy": "^1.1",
+        "heyosseus/sloppy": "^1.8.4",
         "larastan/larastan": "^3.15",
         "laravel/pint": "^1.32.3",
+        "nunomaduro/phpinsights": "^2.15.1",
         "orchestra/testbench": "^10.0|^11.3",
         "pestphp/pest": "^4.0|^5.3",
-        "pestphp/pest-plugin-laravel": "^4.0|^5.0"
+        "pestphp/pest-plugin-arch": "^4.0|^5.0",
+        "pestphp/pest-plugin-laravel": "^4.0|^5.0",
+        "projektgopher/whisky": "^0.7.4",
+        "rector/rector": "^2.9.2"
     },
-    "autoload": { "psr-4": { "Atendwa\\Codebook\\": "src/" } },
-    "autoload-dev": { "psr-4": { "Atendwa\\Codebook\\Tests\\": "tests/" } },
-    "extra": { "laravel": { "providers": ["Atendwa\\Codebook\\CodebookServiceProvider"] } },
+    "autoload": {
+        "psr-4": {
+            "Atendwa\\Codebook\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Atendwa\\Codebook\\Tests\\": "tests/"
+        }
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Atendwa\\Codebook\\CodebookServiceProvider"
+            ]
+        }
+    },
     "scripts": {
         "test": "pest",
+        "test:coverage": "php -d pcov.directory=src vendor/bin/pest --coverage --min=95",
         "analyse": "phpstan analyse --memory-limit=1G",
         "format": "pint",
-        "quality": ["pint --test", "@analyse", "@test"]
+        "quality": [
+            "pint --test",
+            "rector --dry-run --no-diffs",
+            "sloppy ci --fail-on=high",
+            "@analyse",
+            "@test"
+        ]
     },
-    "config": { "sort-packages": true, "allow-plugins": { "pestphp/pest-plugin": true } },
+    "config": {
+        "sort-packages": true,
+        "allow-plugins": {
+            "pestphp/pest-plugin": true,
+            "dealerdirect/phpcodesniffer-composer-installer": true
+        },
+        "policy": {
+            "cooldown": {
+                "period": "48 hours",
+                "ignore": [
+                    "atendwa/*"
+                ]
+            }
+        }
+    },
     "minimum-stability": "stable",
     "prefer-stable": true
 }
