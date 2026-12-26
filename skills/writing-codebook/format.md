@@ -14,7 +14,10 @@
 | Field | Meaning |
 |---|---|
 | `mode` | `documentation` or `learn`. In documentation, `check` also says what no chapter mentions, and which chapter is too long |
-| `title`, `summary` | Shown on the shelf and the first page |
+| `type` | What the project is: `project` (an application or a program), `package` (others install it into their own project) or `mobile` (an app for a phone). Always write it: the library of books makes its tabs and tags from it |
+| `public` | `true` when anyone can install it, such as from Packagist. Leave it out for everything else |
+| `title` | The name of the project and nothing else: "Whitelist", not "Whitelist documentation" or "How Whitelist works". The cover already says the mode |
+| `summary` | One or two sentences on what it is about. Shown with the title on the shelf and the first page |
 | `source` | Folders to read, such as `["app", "modules", "routes"]`. Files that git ignores are never read. Without it: everything |
 | `exclude` | Patterns to leave out: `["**/testdata/**"]` |
 | `reader_knows` | Names that may be used as asides: `["php", "laravel"]` |

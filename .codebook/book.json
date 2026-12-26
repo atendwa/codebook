@@ -1,8 +1,10 @@
 {
-  "title": "How Codebook works",
+  "title": "Codebook",
   "slug": "codebook",
   "summary": "From a Markdown file and a folder of code to a book that notices when it is wrong. For somebody who knows Laravel and wants to know what is under the hood.",
   "mode": "learn",
+  "type": "package",
+  "public": true,
   "source": ["engine", "assets", "src", "config", "bundle.mjs"],
   "exclude": ["assets/*LICENSE", "assets/icons.svg", "assets/book.svg"],
   "reader_knows": ["laravel", "php"],
