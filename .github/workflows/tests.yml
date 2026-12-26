@@ -45,5 +45,41 @@ jobs:
         run: |
           composer config policy.advisories.block false
           composer update --no-interaction --no-progress --prefer-dist
-      - name: Tests
-        run: php -d pcov.directory=src vendor/bin/pest --compact --coverage --min=95
+      - name: PHP tests and coverage
+        shell: bash
+        run: php -d pcov.directory=src vendor/bin/pest --compact --coverage --min=95 | tee php.txt
+      - name: Show the PHP coverage
+        if: always()
+        run: |
+          {
+            echo '### PHP coverage'
+            echo '```'
+            sed 's/\x1b\[[0-9;]*m//g' php.txt | grep -E '[0-9.]+ ?%' || echo 'No coverage: see the log.'
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  engine:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: JavaScript tests and coverage
+        shell: bash
+        run: npm test | tee javascript.txt
+      - name: Show the JavaScript coverage
+        if: always()
+        run: |
+          {
+            echo '### JavaScript coverage'
+            echo '```'
+            sed -n '/start of coverage report/,/end of coverage report/p' javascript.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: The committed build is the one that was made
+        run: git diff --exit-code build assets
+      - name: The books are true
+        run: node build/codebook.mjs check . && node build/codebook.mjs check tests/shop
