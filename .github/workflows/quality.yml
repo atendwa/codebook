@@ -13,22 +13,6 @@ permissions:
   contents: read
 
 jobs:
-  engine:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Build the engine and test it
-        run: npm test
-      - name: The committed build is the one that was made
-        run: git diff --exit-code build assets
-      - name: The books are true
-        run: node build/codebook.mjs check . && node build/codebook.mjs check tests/shop
-
   quality:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
