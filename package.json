@@ -16,7 +16,7 @@
   },
   "devDependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.1",
-    "@fontsource-variable/jost": "^5.3.1",
+    "@fontsource-variable/jost": "^6.0.0",
     "@repomix/tree-sitter-wasms": "^0.1.19",
     "@vscode/tree-sitter-wasm": "^0.3.1",
     "esbuild": "^0.28.2",
