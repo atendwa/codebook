@@ -1,0 +1,8 @@
+{
+  "paying-an-order": {
+    "app/Observers/OrderObserver.php#OrderObserver.updated": {
+      "hash": "cd590f5b591ef846",
+      "code": "    public function updated(Order $order): void\n    {\n        if ($order->wasChanged('paid_at') && $order->isPaid()) {\n            SendOrderToKitchen::dispatch($order);\n        }\n    }"
+    }
+  }
+}
