@@ -2,6 +2,17 @@
 
 All notable changes to `atendwa/codebook` are documented here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.5] - 2026-12-27
+
+### Fixed
+
+- When Codebook may not write its pages, the page says so and names the folder. It showed an error page before.
+
+### Changed
+
+- The JavaScript tests report their coverage, beside that of PHP, and fail when it drops.
+- The pages use version 6 of the Jost and JetBrains Mono fonts.
+
 ## [0.3.4] - 2026-12-26
 
 ### Added

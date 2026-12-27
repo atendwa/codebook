@@ -51,11 +51,13 @@ class Engine
             return;
         }
 
-        File::ensureDirectoryExists($this->output(''));
+        $lock = rescue(function (): mixed {
+            File::ensureDirectoryExists($this->output(''));
 
-        $lock = fopen($this->output('build.lock'), 'c');
+            return fopen($this->output('build.lock'), 'c');
+        }, rescue: false, report: false);
 
-        if ($lock === false || ! flock($lock, LOCK_EX)) {
+        if (! is_resource($lock) || ! flock($lock, LOCK_EX)) {
             throw new RuntimeException('Codebook cannot write in ' . $this->output(''));
         }
 

@@ -11,27 +11,8 @@ import { inventoryOf, readManifests } from '../../engine/inventory.js'
 import { fingerprint, looksSecret, readProject } from '../../engine/project.js'
 import { deadLinks, difference, renderBook } from '../../engine/render.js'
 import { startServer } from '../../engine/serve.js'
+import { copies, found, sample } from './support.js'
 
-const copies = []
-after(() => copies.forEach((folder) => rmSync(folder, { recursive: true })))
-
-function sample() {
-  const root = mkdtempSync(path.join(tmpdir(), 'codebook-'))
-  copies.push(root)
-  cpSync(new URL('../sample', import.meta.url), root, { recursive: true })
-  const book = path.join(root, '.codebook')
-  return {
-    root,
-    read: () => readBook(book),
-    write: (name, text) => writeFileSync(path.join(root, name), text),
-    change: (name, from, to) => {
-      const text = readFileSync(path.join(root, name), 'utf8')
-      assert.ok(text.includes(from), `${name} has no "${from}"`)
-      writeFileSync(path.join(root, name), text.replace(from, () => to))
-    },
-  }
-}
-const found = (book, level) => book.problems.filter((problem) => problem.level === level).map(({ where, text }) => `${where}: ${text}`)
 const usesOf = (book, id) => Object.fromEntries([...book.project.symbols.find((symbol) => symbol.id === id).uses].map(([target, isCertain]) => [target.id, isCertain]))
 
 test('a book that is right has no problems', async () => {
@@ -234,6 +215,14 @@ test('the program finds what runs in a Laravel project', async () => {
   assert.deepEqual(inventory.packages.map(({ name, fact }) => [name, fact]), [['laravel/framework', 'v13.17.0'], ['laravel/horizon', 'v5.40.0']])
 })
 
+test('a list shows first what the chapter says something about, and folds away the rest', async () => {
+  const project = shop()
+  project.edit('.codebook/chapters/what-runs.md', (text) => `${text}\n\n\`\`\`list\nof: jobs\n\`\`\`\n`)
+  project.edit('app/Jobs/SendOrderToKitchen.php', (text) => `${text}\nclass CleanUp implements \\Illuminate\\Contracts\\Queue\\ShouldQueue { public function handle(): void {} }\n`)
+  const page = (await renderBook(await project.read())).get('what-runs.html')
+  assert.match(page, /SendOrderToKitchen[\s\S]*<details class="rest"><summary>.*1 other in the project<\/summary>[\s\S]*CleanUp/)
+})
+
 test('a list notices what is new, what is gone, and what documentation forgets', async () => {
   const project = shop()
   project.edit('app/Jobs/SendOrderToKitchen.php', (text) => text.replace('class SendOrderToKitchen', 'class TellKitchen'))
@@ -268,7 +257,7 @@ test('JavaScript: names, uses across files and what is hidden inside', async (t)
 test('the skills are copied, and never over something else without being told to', (t) => {
   const home = mkdtempSync(path.join(tmpdir(), 'codebook-home-'))
   t.after(() => rmSync(home, { recursive: true, force: true }))
-  const run = (...options) => execFileSync(process.execPath, ['build/codebook.mjs', 'skills', ...options], { env: { ...process.env, CLAUDE_CONFIG_DIR: home }, stdio: ['ignore', 'pipe', 'ignore'] }).toString()
+  const run = (...options) => execFileSync(process.execPath, ['--disable-warning=ExperimentalWarning', 'engine/cli.js', 'skills', ...options], { env: { ...process.env, CLAUDE_CONFIG_DIR: home }, stdio: ['ignore', 'pipe', 'ignore'] }).toString()
   const file = path.join(home, 'skills/writing-codebook/SKILL.md')
   assert.match(run(), /writing-codebook: copied/)
   assert.match(run(), /writing-codebook: up to date/)
@@ -353,6 +342,21 @@ test('Kotlin: companions, nested classes, inherited members and the two spots it
   })
   assert.deepEqual(Object.keys(usesOf(book, 'Service.go')).sort(), ['Base.stop', 'Engine', 'Engine.MAX', 'Engine.Rule', 'Engine.Rule.fits', 'Engine.make', 'Engine.run', 'Other', 'Other.stop', 'Service.help'])
   assert.ok([...book.project.files.values()].every((file) => file.uses.every((use) => !file.text.slice(use.start, use.end).includes('opem'))))
+})
+
+test('Dart: calls in a row on the same object are uses of its members', async () => {
+  const book = await projectOf({
+    'pubspec.yaml': 'name: shop\n',
+    'lib/a.dart': 'class Till { void open() {} void close() {} }\nclass Day { void run(Till till) { till..open()..close(); } }\n',
+  })
+  assert.deepEqual(Object.keys(usesOf(book, 'Day.run')).sort(), ['Till', 'Till.close', 'Till.open'])
+})
+
+test('Kotlin: the values of an enum are names of their own, and have its type', async () => {
+  const book = await projectOf({
+    'app/src/main/kotlin/a/State.kt': 'package a\n\nenum class State {\n    OPEN, CLOSED;\n    fun label() = name\n}\nclass Door { fun show() { State.OPEN.label() } }\n',
+  })
+  assert.deepEqual(Object.keys(usesOf(book, 'Door.show')).sort(), ['State', 'State.OPEN', 'State.label'])
 })
 
 test('Python: methods, names from other files, what is hidden, and where a block ends', async () => {

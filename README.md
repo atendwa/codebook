@@ -103,7 +103,8 @@ How it works inside is a book too: `.codebook/`. Read it with `codebook add . &&
 
 ```bash
 npm install --ignore-scripts && composer install
-npm test                                             # makes build/ again, then tries the engine
+npm test                                             # makes build/ again, then tests the engine, with coverage
+composer test:coverage                               # tests the Laravel package, with coverage
 composer quality                                     # Pint, Rector, Sloppy, PHPStan and Pest
 ```
 

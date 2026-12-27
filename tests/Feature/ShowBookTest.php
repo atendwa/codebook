@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Atendwa\Codebook\Engine;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Route;
 
 it('shows the book, its styles and nothing else', function (): void {
     $this->get('/dev/codebook')->assertRedirect('/dev/codebook/index.html');
@@ -84,8 +83,9 @@ it('does not exist outside the local environment', function (): void {
     $this->get('/dev/codebook/index.html')->assertNotFound();
 });
 
-it('has no route when it is switched off', function (): void {
-    expect(Route::has('codebook'))->toBeTrue();
+it('is not found when it is switched off', function (): void {
+    $this->get('/dev/codebook/index.html')->assertOk();
+
     config(['codebook.enabled' => false]);
     $this->get('/dev/codebook/index.html')->assertNotFound();
 });
@@ -150,4 +150,36 @@ it('sends no file from outside the book', function (string $page): void {
 it('sends nothing when the book was never built', function (): void {
     $this->get('/dev/codebook/assets/style.css')->assertNotFound();
     $this->get('/dev/codebook/etc/hostname.css')->assertNotFound();
+});
+
+it('links to no editor when none is chosen', function (): void {
+    config(['codebook.editor' => null]);
+
+    $this->get('/dev/codebook/index.html')->assertOk()->assertSee('What the shop is')->assertDontSee('data-editor', false);
+});
+
+it('explains when it may not write the pages', function (): void {
+    $output = $this->shop . '/closed';
+    File::makeDirectory($output, 0o555);
+    config(['codebook.output' => $output]);
+
+    $this->get('/dev/codebook/index.html')->assertOk()->assertSee('The book is not built')->assertSee($output);
+})->skip(fn (): bool => posix_getuid() === 0, 'The root user may write everywhere.');
+
+it('copies the skills, and replaces changed ones only when told to', function (): void {
+    putenv('CLAUDE_CONFIG_DIR=' . $_SERVER['CLAUDE_CONFIG_DIR'] = $this->shop);
+    $skill = $this->shop . '/skills/writing-codebook/SKILL.md';
+
+    try {
+        $this->artisan('codebook skills')->assertSuccessful();
+        File::put($skill, 'my own');
+        $this->artisan('codebook skills')->assertFailed()->expectsOutputToContain('is different');
+        $kept = File::get($skill);
+        $this->artisan('codebook skills --force')->assertSuccessful();
+    } finally {
+        putenv('CLAUDE_CONFIG_DIR');
+        unset($_SERVER['CLAUDE_CONFIG_DIR']);
+    }
+
+    expect($kept)->toBe('my own')->and(File::get($skill))->not->toBe('my own');
 });
