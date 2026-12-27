@@ -11,6 +11,7 @@ All notable changes to `atendwa/codebook` are documented here, in the form of [K
 ### Changed
 
 - The JavaScript tests report their coverage, beside that of PHP, and fail when it drops.
+- The pages use version 6 of the Jost and JetBrains Mono fonts.
 
 ## [0.3.4] - 2026-12-26
 
