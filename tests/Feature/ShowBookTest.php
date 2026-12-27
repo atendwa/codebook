@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Atendwa\Codebook\Engine;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Facades\Route;
 
 it('shows the book, its styles and nothing else', function (): void {
     $this->get('/dev/codebook')->assertRedirect('/dev/codebook/index.html');
@@ -84,8 +83,9 @@ it('does not exist outside the local environment', function (): void {
     $this->get('/dev/codebook/index.html')->assertNotFound();
 });
 
-it('has no route when it is switched off', function (): void {
-    expect(Route::has('codebook'))->toBeTrue();
+it('is not found when it is switched off', function (): void {
+    $this->get('/dev/codebook/index.html')->assertOk();
+
     config(['codebook.enabled' => false]);
     $this->get('/dev/codebook/index.html')->assertNotFound();
 });
