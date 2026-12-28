@@ -2,6 +2,21 @@
 
 All notable changes to `atendwa/codebook` are documented here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.6] - 2026-12-29
+
+### Added
+
+- A button to mark a whole book as read, and to take that back: on the shelf, on the first page of a book and at the end of its print page.
+- `codebook facts` can list one kind, such as `codebook facts . jobs` or `php artisan codebook facts jobs`.
+- The skill `writing-codebook` finds which of several projects have no book, and knows what to do when repositories share code. It also looks for what is open to strangers,
+  tries what happens when another system fails, and has a command that lists the claims to verify.
+- In a large project the skill can use a graph made by graphify to find who uses what, when that is installed.
+
+### Changed
+
+- The skill gives a small package a small book: 2 to 5 chapters.
+- The argument of `php artisan codebook` is called `name` instead of `chapter`. This matters only to code that passes it by name.
+
 ## [0.3.5] - 2026-12-27
 
 ### Fixed
@@ -70,6 +85,8 @@ All notable changes to `atendwa/codebook` are documented here, in the form of [K
 
 - First release.
 
+[0.3.6]: https://github.com/atendwa/codebook/compare/v0.3.5...v0.3.6
+[0.3.5]: https://github.com/atendwa/codebook/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/atendwa/codebook/compare/v0.3.3...v0.3.4
 [0.3.3]: https://github.com/atendwa/codebook/compare/v0.3.2...v0.3.3
 [0.3.2]: https://github.com/atendwa/codebook/compare/v0.3.1...v0.3.2

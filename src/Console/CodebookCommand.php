@@ -16,7 +16,7 @@ class CodebookCommand extends Command
 
     protected $signature = 'codebook
         {action=check : check, build, facts, gaps, confirm or skills}
-        {chapter? : the chapter you read again, for confirm}
+        {name? : the chapter you read again, for confirm, or one kind such as jobs, for facts}
         {--force : replace skills that are different, for skills}';
 
     protected $description = 'Check the book against the code, build it, or list what it must mention';
@@ -52,13 +52,14 @@ class CodebookCommand extends Command
      */
     private function instructions(string $action, Engine $engine): array
     {
-        $chapter = $this->argument('chapter');
+        $name = $this->argument('name');
+        $name = is_string($name) ? $name : '';
 
         return match ($action) {
             'skills' => $this->option('force') === true ? ['skills', '--force'] : ['skills'],
             'build' => ['site', $this->book($engine), $engine->output()],
-            'confirm' => ['confirm', $this->book($engine), is_string($chapter) ? $chapter : ''],
-            'facts' => ['facts', base_path()],
+            'confirm' => ['confirm', $this->book($engine), $name],
+            'facts' => ['facts', base_path(), ...array_filter([$name])],
             default => [$action, $this->book($engine)],
         };
     }

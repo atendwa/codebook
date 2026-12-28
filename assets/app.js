@@ -55,14 +55,50 @@
   addEventListener('beforeprint', () => { before = root.dataset.theme; root.dataset.theme = 'light' })
   addEventListener('afterprint', () => { root.dataset.theme = before })
 
-  // Shelf: how far each book is.
+  // Shelf: how far each book is. A shelf that filters its books listens to `progress`.
   const stateOf = (slug) => { try { return JSON.parse(saved(slug)) ?? {} } catch { return {} } }
-  all('[data-book]').forEach((each) => {
-    const count = Object.keys(stateOf(each.dataset.book).read ?? {}).length
-    if (!count) return
-    each.textContent = `${Math.min(count, each.dataset.chapters)} of ${each.dataset.chapters} chapters read`
-    each.closest('.book').style.setProperty('--read', Math.min(1, count / each.dataset.chapters))
-  })
+  const readIn = ({ read = {} }, slugs) => slugs.filter((slug) => read[slug]).length
+  const slugsOf = (button) => button.dataset.slugs.split(' ').filter(Boolean)
+  const cards = all('[data-book]').map((each) => [each, each.textContent])
+  const marks = all('[data-mark]')
+  const showProgress = () => {
+    for (const [each, text] of cards) {
+      const card = each.closest('.book')
+      const total = Number(each.dataset.chapters)
+      const state = stateOf(each.dataset.book)
+      const button = find('[data-mark]', card)
+      const count = Math.min(total, button ? readIn(state, slugsOf(button)) : Object.keys(state.read ?? {}).length)
+      each.textContent = count ? `${count} of ${total} chapters read` : text
+      card.style.setProperty('--read', total ? count / total : 0)
+      card.dataset.progress = total && count === total ? 'read' : count ? 'started' : 'new'
+    }
+    for (const button of marks) {
+      const slugs = slugsOf(button)
+      const isRead = slugs.length > 0 && readIn(stateOf(button.dataset.mark), slugs) === slugs.length
+      const label = isRead ? 'Mark as not read' : 'Mark as read'
+      button.classList.toggle('is-read', isRead)
+      button.setAttribute('aria-label', `${label}: ${button.dataset.title}`)
+      find('span', button).textContent = label
+    }
+    document.dispatchEvent(new Event('progress'))
+  }
+  // Somebody who read a book on paper, or before, says so. What was read chapter by chapter is kept in `before`, so that a click by mistake loses nothing.
+  marks.forEach((button) => button.addEventListener('click', () => {
+    const state = stateOf(button.dataset.mark)
+    const slugs = slugsOf(button)
+    if (readIn(state, slugs) === slugs.length) {
+      state.read = state.before ?? {}
+      delete state.before
+    } else {
+      state.before = state.read ?? {}
+      // A shelf does not know the hash of a chapter. The book writes it at the next visit.
+      state.read = Object.fromEntries(slugs.map((slug) => [slug, true]))
+    }
+    save(button.dataset.mark, JSON.stringify(state))
+    book ? location.reload() : showProgress()
+  }))
+  showProgress()
+  addEventListener('pageshow', (event) => { if (event.persisted) showProgress() })
   if (!book) return
 
   // The highlighter and the path are drawn when they come into view. Without this script, or on paper, they are simply there.
@@ -78,6 +114,7 @@
   const state = { read: {}, done: {}, ...stateOf(book.slug) }
   state.known ??= book.chapters.map((chapter) => chapter.slug)
   for (const slug of Object.keys(state.read)) if (!book.chapters.some((chapter) => chapter.slug === slug)) delete state.read[slug]
+  for (const { slug, hash } of book.chapters) if (state.read[slug] === true) state.read[slug] = hash
   const keep = () => save(book.slug, JSON.stringify(state))
   const chapter = book.chapters.find((each) => each.slug === document.body.dataset.page)
   if (chapter) {

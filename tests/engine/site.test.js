@@ -145,6 +145,8 @@ test('the command lists what no chapter shows, and the facts of a project withou
   const { root } = sample()
   assert.match(run(cli, ['gaps'], { cwd: root }).stdout, /cmd\/app\/main\.go#app\.run/)
   assert.match(run(cli, ['facts', 'tests/shop']).stdout, /commands \(\d+\)[\s\S]*CloseDay\.php/)
+  assert.match(run(cli, ['facts', 'tests/shop', 'jobs']).stdout, /^\njobs \(\d+\)\n( {2}.+\n)+$/)
+  assert.match(run(cli, ['facts', 'tests/shop', 'job']).stderr, /there is no kind "job"\. Use commands/)
 })
 
 test('a dead link in a chapter ends the check with an error', () => {

@@ -4,7 +4,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { gaps, readBook, saveLock, slugOf } from './book.js'
-import { inventoryOf, readManifests } from './inventory.js'
+import { inventoryOf, readManifests, sections } from './inventory.js'
 import { readProject } from './project.js'
 
 const tool = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
@@ -16,7 +16,7 @@ const usage = `codebook: turn a codebase into a book
   codebook check [book]             list what is not true any more. Ends with an error when there is something
   codebook confirm [book] <chapter> say that you read a chapter again and it is right
   codebook gaps [book]              suggest code that no chapter shows
-  codebook facts [project]          list its commands, jobs, observers, packages and so on. Needs no book
+  codebook facts [project] [kind]   list its commands, jobs, observers, packages and so on, or one kind. Needs no book
   codebook add [project]            put a project's .codebook on your shelf
   codebook site <book> <folder>     write one book as a website of its own
   codebook skills [--force]         copy the skills to ~/.claude/skills, so that Claude Code has them in every project
@@ -68,10 +68,12 @@ async function site(name, output) {
   if (isBroken(book)) process.exitCode = 1
 }
 
-async function facts(project = '.') {
+async function facts(project = '.', only) {
+  if (only && !Object.hasOwn(sections, only)) throw new Error(`there is no kind "${only}". Use ${Object.keys(sections).join(', ')}`)
   const root = path.resolve(project)
   const found = inventoryOf(await readProject(root), readManifests(root, ['.', ...fs.readdirSync(root, { withFileTypes: true }).filter((each) => each.isDirectory()).map((each) => each.name)]))
   for (const [kind, items] of Object.entries(found)) {
+    if (only && kind !== only) continue
     if (items.length) console.log(`\n${kind} (${items.length})`)
     for (const { name, fact, about, file, symbol, from } of items) console.log(`  ${name}${fact ? ` [${fact}]` : ''}  ${file ? `${file.name}${symbol ? `#${symbol.id}` : ''}` : from}${about ? `  "${about}"` : ''}`)
   }

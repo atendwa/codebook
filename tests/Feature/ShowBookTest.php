@@ -93,6 +93,7 @@ it('is not found when it is switched off', function (): void {
 it('checks, builds and lists from the terminal', function (): void {
     $this->artisan('codebook')->assertSuccessful()->expectsOutputToContain('everything in it is still true');
     $this->artisan('codebook facts')->assertSuccessful()->expectsOutputToContain('shop:close-day');
+    $this->artisan('codebook facts jobs')->assertSuccessful()->doesntExpectOutputToContain('shop:close-day');
     $this->artisan('codebook build')->assertSuccessful()->expectsOutputToContain('/dev/codebook');
     $this->artisan('codebook nonsense')->assertFailed();
 
