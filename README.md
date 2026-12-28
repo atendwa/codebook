@@ -52,7 +52,7 @@ link "All books", with `config()`.
 | Command | Job |
 |---|---|
 | `php artisan codebook` | Lists what is not true any more, and links that go nowhere. Ends with an error when there is something, so it can run in CI |
-| `php artisan codebook facts` | Lists every command, scheduled task, job, observer, listener, package and more. Needs no book |
+| `php artisan codebook facts` | Lists every command, scheduled task, job, observer, listener, package and more. Needs no book. `facts jobs` lists one kind |
 | `php artisan codebook build` | Makes the pages from the terminal |
 | `php artisan codebook gaps` | Suggests code that no chapter shows |
 | `php artisan codebook confirm <chapter>` | Says you read a chapter again and it is right |
@@ -86,7 +86,26 @@ books by itself, and runs in Docker with one command.
 
 `codebook help` lists the rest.
 
+### The skills
+
+They are in `skills/`, and `codebook skills` gives them to Claude Code. Ask in your own words, or name one.
+
+| Skill | Ask for example | What it does |
+|---|---|---|
+| `writing-codebook` | "Document this project" | Reads the project, writes the book, and checks every claim in it against the code. It tries what happens when another system fails, and looks for what is open to strangers |
+| | "Teach me Go from this code" | The same, as a book to learn from |
+| | "`codebook check` says reread. Update the book" | Corrects only the chapters whose code changed |
+| | "Which projects in ~/projects have no book?" | Lists them, says when the book is on another branch, and writes what is missing |
+| `codebook-notes` | "Note why we did this" | Saves the reasons behind a change, which code cannot tell later. `writing-codebook` turns notes into chapters |
+
+In a large project, `writing-codebook` can ask a graph of the code made by [graphify](https://pypi.org/project/graphifyy/), when that is installed. It works without it.
+
+An agent reads the first page of a skill, and the others only for the task they are about. So a small question stays cheap.
+
 ### Read
+
+**Mark as read**, on the shelf, the first page of a book and the end of its print page, is for a book that you read on paper or before. The same button takes it back,
+and what you had read chapter by chapter is still there. This is kept in your browser, for each address apart.
 
 Choose any name in the code to see what uses it. `/` opens the search. **At a glance** lists what there is in the project. **Test
 yourself** asks the questions of all chapters and says which to read again. It is for the reader's own use: the answers are in the page,

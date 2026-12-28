@@ -10,7 +10,14 @@ example, and a sentence that names the rest.
 
 ## Chapters
 
-6 to 14, each at most 700 words and three pieces of code. Merge small ones, leave out what the project does not have. Put 1 to 4 in the
+Each at most 700 words and three pieces of code. How many follows from what there is to know, not from the list below:
+
+| Project | Chapters |
+|---|---|
+| A small package, or a thin service | 2 to 5: what it is, with how to run it, the one journey, traps, releasing |
+| An application, or a package with several features | 6 to 14 |
+
+Merge small ones, leave out what the project does not have. Put 1 to 4 in the
 part "Start here".
 
 1. **What it is.** Who uses it, for what, the words of the business that the code uses, and rules that must never be broken.
@@ -18,8 +25,9 @@ part "Start here".
 3. **The one journey.** The most important thing it does, from start to end, with `step`. Everything else hangs on this path.
 4. **The lay of the land.** A `map`, and for each main folder: you go there to change what?
 5. **What runs by itself.** See below.
-6. **What it depends on.** Packages that shape the code, other systems, and what happens when each is away.
-7. **Traps.** Looks right and does nothing. Looks wrong and is right. Must happen in a certain order.
+6. **What it depends on.** Packages that shape the code, other systems, and what the user or caller gets when each is away. A table of
+   "it does this, you get that" says it best.
+7. **Traps.** Who gets in without being asked. Looks right and does nothing. Looks wrong and is right. Must happen in a certain order.
 8. **Getting it out.** How a change reaches production, and how to undo it.
 9. **Where to continue.** Half done, known problems, what could be next, and a first small task that is safe and touches the usual path.
 

@@ -53,7 +53,7 @@ export async function renderBook(book) {
   if (hasFacts(book)) add('facts.html', 'At a glance', factsHtml(book))
   add('ideas.html', 'Ideas', ideasHtml(book))
   add('code.html', 'The code', codeIndexHtml(book, explained))
-  add('print.html', `${book.title}, for printing`, `<div class="whole"><header class="opening"><h1>${esc(book.title)}</h1><p class="summary">${esc(book.summary ?? '')}</p></header>${articles.join('')}</div>`)
+  add('print.html', `${book.title}, for printing`, `<div class="whole"><header class="opening"><h1>${esc(book.title)}</h1><p class="summary">${esc(book.summary ?? '')}</p></header>${articles.join('')}<p class="home-end">${markButton(book)}</p></div>`)
   for (const file of project.files.values()) if (!file.isSecret) add(decodeURIComponent(codePage(file)), file.name, await fileHtml(file, explained))
   pages.set('data.js', `window.BOOK=${JSON.stringify(dataOf(book, explained))}`)
   if (fs.existsSync(book.images)) for (const name of fs.readdirSync(book.images)) if (/\.(png|jpe?g|gif|webp|avif|svg)$/i.test(name)) pages.set(`images/${name}`, fs.readFileSync(path.join(book.images, name)))
@@ -394,6 +394,9 @@ function chapterFooter(book, index) {
   return `<footer class="chapter-end"><div>${forward}</div>${previous ? `<a class="previous" href="${TOP}${previous.slug}.html">Back to ${esc(previous.title)}</a>` : ''}</footer>`
 }
 
+// The names of the chapters are in the button, because a shelf knows nothing else about a book.
+const markButton = (book) => `<button class="mark" data-mark="${esc(book.slug)}" data-title="${esc(book.title)}" data-slugs="${book.chapters.map((chapter) => chapter.slug).join(' ')}">${icon('check')}<span>Mark as read</span></button>`
+
 const badge = (chapter) => ([...chapter.shown.values()].some((shown) => shown.isChanged) ? '<span class="badge changed">Code changed</span>' : '')
 
 function homeHtml(book) {
@@ -403,7 +406,7 @@ function homeHtml(book) {
   })
   const first = book.chapters[0]
   return `<header class="opening hero"><h1>${esc(book.title)}</h1><p class="summary">${esc(book.summary ?? '')}</p>
-<div class="start"><a class="button" data-continue href="${TOP}${first ? first.slug : 'code'}.html">Start reading</a><span data-progress>${plural(book.chapters.length, 'chapter')}</span></div>${questionCount(book) ? `<p class="before"><a href="${TOP}quiz.html">Test yourself</a> <span data-result>with ${plural(questionCount(book), 'question')} about the whole book</span></p>` : ''}<div class="meter"><i data-meter></i></div></header>${parts.join('')}
+<div class="start"><a class="button" data-continue href="${TOP}${first ? first.slug : 'code'}.html">Start reading</a><span data-progress>${plural(book.chapters.length, 'chapter')}</span>${book.chapters.length ? markButton(book) : ''}</div>${questionCount(book) ? `<p class="before"><a href="${TOP}quiz.html">Test yourself</a> <span data-result>with ${plural(questionCount(book), 'question')} about the whole book</span></p>` : ''}<div class="meter"><i data-meter></i></div></header>${parts.join('')}
 <p class="home-end"><a href="${TOP}print.html">Print the whole book</a></p>`
 }
 
@@ -444,7 +447,7 @@ export function shelfHtml(books) {
     const errors = book.problems.filter((problem) => problem.level === 'error')
     if (errors.length) return `<li class="book broken" data-color="${colorOf(book)}"><div>${coverHtml(book)}<p>${icon('alert')}Not built: ${plural(errors.length, 'thing')} in it ${errors.length === 1 ? 'is' : 'are'} not true any more.</p>${problemList(errors)}</div></li>`
     const changed = book.chapters.filter((chapter) => [...chapter.shown.values()].some((shown) => shown.isChanged)).length
-    return `<li class="book" data-color="${colorOf(book)}"><a href="${book.slug}/index.html">${coverHtml(book)}<div class="meter"><i></i></div><p>${esc(book.summary ?? '')}</p><p class="book-facts"><span data-book="${book.slug}" data-chapters="${book.chapters.length}">${plural(book.chapters.length, 'chapter')}</span>${changed ? `<span class="badge changed">${plural(changed, 'chapter')} to reread</span>` : ''}</p></a></li>`
+    return `<li class="book" data-color="${colorOf(book)}"><a href="${book.slug}/index.html">${coverHtml(book)}<div class="meter"><i></i></div><p>${esc(book.summary ?? '')}</p><p class="book-facts"><span data-book="${book.slug}" data-chapters="${book.chapters.length}">${plural(book.chapters.length, 'chapter')}</span>${changed ? `<span class="badge changed">${plural(changed, 'chapter')} to reread</span>` : ''}</p></a>${markButton(book)}</li>`
   })
   const list = books.length ? `<ul class="shelf">${cards.join('')}</ul>` : '<p class="empty">No books yet. In a project, ask your agent to use the skill <code>writing-codebook</code>, then run <code>codebook add</code> there.</p>'
   return simplePage('Codebook', `<header class="opening"><h1>Your books</h1><p class="summary">Each one explains a project with its own code.</p></header>${list}`)
