@@ -23,6 +23,9 @@ pages. "Used by" is not even in it: the file says what each symbol **uses**, and
 What you have read is kept in the browser's `localStorage`, together with a hash of the chapter. When the chapter is changed later, the hash
 differs, and the front page says "Updated".
 
+"Mark as read" sets this for all chapters at once. A shelf knows only the names of the chapters, so it writes `true` in place of the hash, and the book fills in the
+hash at the next visit. A change between those two moments is not noticed. What was read before the click stays in `before`, for whoever clicked by mistake.
+
 ## Colour from one number
 
 ```codebook

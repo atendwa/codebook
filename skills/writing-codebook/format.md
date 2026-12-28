@@ -60,7 +60,7 @@ One `name: value` on each line. Do not quote the values.
 |---|---|
 | `show: file#Name` | A function, type, class or constant |
 | `show: file#Type.Method` | A method, also in PHP: `SaveSessions.php#SaveSessions.fromEvents` |
-| `show: file` | A whole file. For short ones, and for settings in any language |
+| `show: file` | A whole file. For short ones, and for settings in any language. In a long stylesheet, give each place you talk about a `focus`: the box opens at the first |
 | `focus: text` | Marks each line with this text and dims the rest. Repeat it for more |
 | `step: file#Name \| what happens` | Repeat it to show a path through the code, step by step |
 | `map: folder` | Draws which folders use which. Nothing after the colon means the whole project |
