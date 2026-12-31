@@ -2,6 +2,12 @@
 
 All notable changes to `atendwa/codebook` are documented here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [0.3.7] - 2026-12-31
+
+### Changed
+
+- Newer versions of the parts inside the pages: the Markdown reader, the colouring of code and the font for code. Books look the same.
+
 ## [0.3.6] - 2026-12-29
 
 ### Added
@@ -85,6 +91,7 @@ All notable changes to `atendwa/codebook` are documented here, in the form of [K
 
 - First release.
 
+[0.3.7]: https://github.com/atendwa/codebook/compare/v0.3.6...v0.3.7
 [0.3.6]: https://github.com/atendwa/codebook/compare/v0.3.5...v0.3.6
 [0.3.5]: https://github.com/atendwa/codebook/compare/v0.3.4...v0.3.5
 [0.3.4]: https://github.com/atendwa/codebook/compare/v0.3.3...v0.3.4
