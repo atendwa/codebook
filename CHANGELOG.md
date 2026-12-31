@@ -2,6 +2,12 @@
 
 All notable changes to `atendwa/codebook` are documented here, in the form of [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- Every book is blue inside. The `color` of a book is only on its cover in a list of books.
+
 ## [0.3.7] - 2026-12-31
 
 ### Changed

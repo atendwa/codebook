@@ -1,11 +1,11 @@
-/* Codebook. Looks like a good textbook: calm paper, one ink colour for each book, and a highlighter for what matters.
-   Every colour comes from --h, the hue of the book, so a new colour is one line. */
+/* Codebook. Looks like a good textbook: calm paper, blue ink, and a highlighter for what matters. The colour of a book is only on its
+   cover in a list of books. Every colour comes from --h, a hue, so a new colour is one line. */
 @font-face { font-family: Jost; src: url(text.woff2) format('woff2'); font-weight: 100 900; font-display: block }
 @font-face { font-family: Jost; src: url(text-italic.woff2) format('woff2'); font-weight: 100 900; font-style: italic; font-display: block }
 @font-face { font-family: 'JetBrains Mono'; src: url(code.woff2) format('woff2'); font-weight: 100 800; font-display: block }
 
-:root, [data-color=iris] { --h: 282; --c: .2 }
-[data-color=blue] { --h: 256; --c: .17 }
+:root, [data-color=blue] { --h: 256; --c: .17 }
+[data-color=iris] { --h: 282; --c: .2 }
 [data-color=teal] { --h: 200; --c: .09 }
 [data-color=rose] { --h: 5; --c: .18 }
 [data-color=amber] { --h: 55; --c: .12 }

@@ -104,7 +104,7 @@ function page(book, name, title, main, { chapter, wide = false } = {}) {
   const current = (file) => (name === file ? ' aria-current="page"' : '')
   const isFile = name.startsWith('code/')
   const html = `<!doctype html>
-<html lang="en" data-color="${colorOf(book)}">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -440,14 +440,14 @@ async function fileHtml(file, explained) {
   return `<header class="opening file-opening"><p class="part"><a href="${TOP}code.html">The code</a> / <a href="${TOP}code.html#${esc(file.folder)}">${esc(file.folder)}</a></p><h1>${esc(path.basename(file.name))}</h1><p class="summary">A file from the project itself, not a chapter of the book.</p>${chapters.size ? `<p class="before">Explained in ${chapterLinks(chapters)}</p>` : ''}</header><figure class="pane whole-file"><figcaption><span>${plural(lines.length, 'line')}</span>${editorButton(file, 1)}</figcaption><pre tabindex="0" aria-label="${esc(file.name)}"><code>${body}</code></pre></figure>`
 }
 
-const coverHtml = (book) => `<span class="cover"><small>${book.mode === 'documentation' ? 'Documentation' : 'Learn'}</small><b>${esc(book.title)}</b></span>`
+const coverHtml = (book) => `<span class="cover" data-color="${colorOf(book)}"><small>${book.mode === 'documentation' ? 'Documentation' : 'Learn'}</small><b>${esc(book.title)}</b></span>`
 
 export function shelfHtml(books) {
   const cards = books.map((book) => {
     const errors = book.problems.filter((problem) => problem.level === 'error')
-    if (errors.length) return `<li class="book broken" data-color="${colorOf(book)}"><div>${coverHtml(book)}<p>${icon('alert')}Not built: ${plural(errors.length, 'thing')} in it ${errors.length === 1 ? 'is' : 'are'} not true any more.</p>${problemList(errors)}</div></li>`
+    if (errors.length) return `<li class="book broken"><div>${coverHtml(book)}<p>${icon('alert')}Not built: ${plural(errors.length, 'thing')} in it ${errors.length === 1 ? 'is' : 'are'} not true any more.</p>${problemList(errors)}</div></li>`
     const changed = book.chapters.filter((chapter) => [...chapter.shown.values()].some((shown) => shown.isChanged)).length
-    return `<li class="book" data-color="${colorOf(book)}"><a href="${book.slug}/index.html">${coverHtml(book)}<div class="meter"><i></i></div><p>${esc(book.summary ?? '')}</p><p class="book-facts"><span data-book="${book.slug}" data-chapters="${book.chapters.length}">${plural(book.chapters.length, 'chapter')}</span>${changed ? `<span class="badge changed">${plural(changed, 'chapter')} to reread</span>` : ''}</p></a>${markButton(book)}</li>`
+    return `<li class="book"><a href="${book.slug}/index.html">${coverHtml(book)}<div class="meter"><i></i></div><p>${esc(book.summary ?? '')}</p><p class="book-facts"><span data-book="${book.slug}" data-chapters="${book.chapters.length}">${plural(book.chapters.length, 'chapter')}</span>${changed ? `<span class="badge changed">${plural(changed, 'chapter')} to reread</span>` : ''}</p></a>${markButton(book)}</li>`
   })
   const list = books.length ? `<ul class="shelf">${cards.join('')}</ul>` : '<p class="empty">No books yet. In a project, ask your agent to use the skill <code>writing-codebook</code>, then run <code>codebook add</code> there.</p>'
   return simplePage('Codebook', `<header class="opening"><h1>Your books</h1><p class="summary">Each one explains a project with its own code.</p></header>${list}`)
