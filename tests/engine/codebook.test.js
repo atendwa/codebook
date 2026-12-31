@@ -212,7 +212,7 @@ test('the program finds what runs in a Laravel project', async () => {
   assert.deepEqual(short('jobs'), [['SendOrderToKitchen', 'tries 3', '']])
   assert.deepEqual(short('observers'), [['OrderObserver', 'updated', '']])
   assert.deepEqual(short('listeners'), [['MailDailyTotals', 'after DayClosed', 'Mails the totals of the day to the manager.']])
-  assert.deepEqual(inventory.packages.map(({ name, fact }) => [name, fact]), [['laravel/framework', 'v13.17.0'], ['laravel/horizon', 'v5.40.0']])
+  assert.deepEqual(inventory.packages.map(({ name, fact }) => [name, fact]), [['laravel/framework', 'v13.44.1'], ['laravel/horizon', 'v5.40.0']])
 })
 
 test('a list shows first what the chapter says something about, and folds away the rest', async () => {
