@@ -17,6 +17,7 @@ test('one book becomes a website of its own, with a stamp of the files it came f
   const output = path.join(project.root, 'out')
   assert.equal(isBroken(await buildAlone(path.join(project.root, '.codebook'), output)), false)
   assert.match(read(output, 'saving.html'), /How it is saved/)
+  assert.doesNotMatch(read(output, 'index.html'), /<html[^>]*data-color/)
   assert.ok(existsSync(path.join(output, 'assets/app.js')))
   const stamp = JSON.parse(read(output, 'stamp.json'))
   assert.ok(stamp['../store/store.go'] && stamp['chapters/saving.md'] && stamp['../store'])

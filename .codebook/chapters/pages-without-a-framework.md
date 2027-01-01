@@ -30,20 +30,20 @@ hash at the next visit. A change between those two moments is not noticed. What 
 
 ```codebook
 show: assets/style.css
-focus: --h: 282
+focus: --h: 256
 focus: --accent: oklch(.5
 focus: --code: oklch(.98
 ```
 
-Colours are written in `oklch`: lightness, strength, and a hue between 0 and 360. All of them use the same hue, `--h`. A book with another
-colour changes that number, and everything follows, the greys too. Lightness means the same for each hue, so text stays readable in all of them.
+Colours are written in `oklch`: lightness, strength, and a hue between 0 and 360. All of them use the same hue, `--h`. A cover with another
+colour changes that number, and everything on it follows. Lightness means the same for each hue, so text stays readable in all of them.
 With hex codes, each colour would need its own twenty values.
 
 The highlighter is the exception: always yellow, because it means something.
 
 > [!try]
 > Set `"color": "rose"` in a `book.json` and reload. Then change the `5` behind `[data-color=rose]` in `style.css` to `140`, run
-> `npm run build`, and reload: a green book, with no other change.
+> `npm run build`, and open the list with `codebook serve`: a green cover, with no other change.
 
 ```quiz
 ask: A chapter holds the text `<script>alert(1)</script>`. What does the reader see?
